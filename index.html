@@ -86,6 +86,10 @@ input[type=color]{width:44px;height:40px;border:1px solid var(--line);border-rad
 .stat .bar{height:7px;background:var(--panel2);border-radius:5px;margin-top:6px;overflow:hidden}
 .stat .bar i{display:block;height:100%;background:var(--c);width:var(--w);border-radius:5px;transition:width .8s}
 .stat small{color:var(--mute);font-size:12px;display:block}
+.stat .bar{position:relative}.stat .bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--bg);opacity:.8}
+.stat.sc input[type=range]{width:100%;accent-color:var(--c);margin:4px 0}
+.stat .kids{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px}.stat .kids span{font-size:12px;color:var(--mute)}.stat .kids b{color:var(--ink)}
+.feelb button small{display:block;font-size:11px;color:var(--mute);font-weight:800;line-height:1.1}
 .trb{font-size:11px;border-radius:8px;padding:1px 6px;background:var(--panel2);white-space:nowrap}
 .wins{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .wins li{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:flex;justify-content:space-between;gap:10px;font-size:15px}
@@ -248,7 +252,9 @@ input[type=color]{width:44px;height:40px;border:1px solid var(--line);border-rad
 .wopt{display:flex;align-items:center;gap:12px;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:11px 12px;text-align:left;color:inherit;font:inherit;cursor:pointer}
 .wopt .si{font-size:24px;width:1.3em;text-align:center}.wopt b{display:block}.wopt small{display:block;color:var(--mute);font-size:13px}
 .wopt.on{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 14%,var(--panel2))}
-.wst{display:grid;gap:8px}.wsr{display:grid;gap:4px}.wsr .seg{display:grid;grid-template-columns:repeat(4,1fr)}.wsr .seg button{padding:7px 2px;font-size:13px}
+.wiz .chip{color:var(--ink)}.wiz .chip.on{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 18%,var(--panel))}
+.wiz input[type=range]{width:100%;accent-color:var(--mint)}
+.wst{display:grid;gap:8px}.wsr{display:grid;gap:4px}.wsr small{margin-top:-4px}.wsr .seg{display:grid;grid-template-columns:repeat(3,1fr)}.wsr .seg button{padding:7px 2px;font-size:13px}
 #cm{position:fixed;inset:0;z-index:60;pointer-events:none}
 .cmh{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(8,9,12,.74);outline:2px solid var(--mint);transition:left .2s,top .2s,width .2s,height .2s;pointer-events:none}
 .cmh.tap{animation:cmp 1.3s ease-in-out infinite}@keyframes cmp{50%{outline-color:transparent;outline-offset:6px}}
@@ -305,7 +311,7 @@ input[type=color]{width:44px;height:40px;border:1px solid var(--line);border-rad
       <div class="card" style="padding:10px 12px;display:grid;gap:8px">
         <b>Настроение</b>
         <div class="feelb" id="feelB"></div>
-        <input type="text" id="feelN" class="priv" maxlength="120" placeholder="Почему? Напиши, потом нажми смайл">
+        <input type="text" id="feelN" class="priv" maxlength="120" placeholder="почему? (необязательно)">
         <small class="note" id="feelS"></small>
         <ul class="feell" id="feelL"></ul>
       </div>
@@ -464,14 +470,22 @@ const toMin=t=>{const [h,m]=String(t||'0:0').split(':').map(Number);return h*60+
 const fromMin=n=>p2(Math.floor(n/60))+':'+p2(n%60);
 
 // ===== данные по умолчанию =====
+// 4 базовых: Сила (уровни), Здоровье (шкала 0–100), Интеллект и Харизма (складываются из поднавыков)
 const DEF_STATS=[
- {id:'str',n:'Сила',e:'💪',c:'#ff9db0'},{id:'hp',n:'Здоровье',e:'💧',c:'#8ec5ff'},{id:'int',n:'Ум',e:'📚',c:'#b9a7ff'},
- {id:'home',n:'Уют',e:'🏠',c:'#f7c98b'},{id:'brave',n:'Смелость',e:'🗣️',c:'#ffb38a'},{id:'gold',n:'Золото',e:'🪙',c:'#f5d76e'},{id:'fun',n:'Хобби',e:'🎨',c:'#a5e6f6'}];
+ {id:'str',n:'Сила',e:'💪',c:'#ff9db0'},{id:'hp',n:'Здоровье',e:'❤️',c:'#7fd6a8',kind:'scale'},
+ {id:'int',n:'Интеллект',e:'🧠',c:'#b9a7ff'},{id:'cha',n:'Харизма',e:'✨',c:'#ffc27a'}];
+const SUBS={int:[['eng','🇬🇧','Английский'],['prof','🎓','Профессия'],['fun','🎨','Хобби'],['read','📚','Чтение']],
+ cha:[['perf','🌱','Неидеальность'],['bord','🛡️','Границы'],['shame','🙈','Без стыда'],['open','💬','Открытость']]};
 const DEF_HABITS=[
- {id:'water',g:'Тело',t:'Вода',e:'💧',type:'count',stat:'hp',xp:2,m:0,target:8,unit:'стакан'},
- {id:'train',g:'Тело',t:'Тренировка',e:'🏋️',type:'week',stat:'str',xp:20,m:20,target:3},
- {id:'clean',g:'Дом',t:'Уборка',e:'🧹',type:'free',stat:'home',xp:15,m:10},
- {id:'study',g:'Дела',t:'Учёба',e:'📚',type:'free',stat:'int',xp:15,m:15}];
+ {id:'water',g:'Здоровье',t:'Вода',e:'💧',type:'count',stat:'hp',xp:2,m:0,target:8,unit:'стакан',dh:0.2},
+ {id:'food',g:'Здоровье',t:'Питание по плану',e:'🥗',type:'day',stat:'hp',xp:5,m:0,dh:0.2},
+ {id:'steps',g:'Движение',t:'Норма шагов',e:'👟',type:'day',stat:'str',xp:10,m:10},
+ {id:'train',g:'Движение',t:'Тренировка',e:'🏋️',type:'week',stat:'str',xp:20,m:20,target:3},
+ {id:'study',g:'Развитие',t:'Учёба',e:'📖',type:'free',stat:'int',xp:15,m:15},
+ {id:'brave',g:'Люди',t:'Шаг из зоны комфорта',e:'🫣',type:'free',stat:'cha',xp:15,m:15}];
+// шкала здоровья: двигается медленно — за день не больше +0,6, за неделю не больше +2,5
+const HPZ=[[0,'на пределе'],[20,'устаю'],[40,'нормально'],[60,'в форме'],[80,'огонь']];
+const HPCAP={dayUp:0.6,weekUp:2.5,dayDown:-1};
 const DEF_REWARDS=[{id:'r1',t:'☕ Кофе или вкусняшка',p:60},{id:'r2',t:'🎬 Вечер без дел',p:100},{id:'r3',t:'🛍️ Маленькая покупка',p:250}];
 const DEF_FX=[{id:'sleep',t:'😴 Выспалась',v:15},{id:'off',t:'🛋️ Выходной',v:15},{id:'spark',t:'✨ Вдохновение',v:10},{id:'nosleep',t:'🥱 Недосып',v:-25},{id:'sick',t:'🤒 Болею',v:-30},{id:'pms',t:'🌧️ ПМС',v:-20,priv:1},{id:'period',t:'🩸 Месячные',v:-25,priv:1}];
 const FEELS=[[1,'😣','очень плохо'],[2,'😕','плохо'],[3,'😐','так себе'],[4,'🙂','хорошо'],[5,'🤩','отлично']],FEELV={1:-10,2:-5,3:0,4:5,5:10},FEELCAP=20;
@@ -481,12 +495,13 @@ const sg=n=>(n>0?'+':n<0?'−':'±')+Math.abs(n);
 const gain=(xp,m)=>(xp?`<span class="tg xp">+${xp} опыта</span>`:'')+(m?` <span class="tg mn">−${m} ✦ маны</span>`:'');
 const TYPES={day:'раз в день',count:'счётчик в день',week:'N раз в неделю',free:'сколько угодно',cycle:'раз в N дней'};
 // ===== версия данных: каждое обновление = шаг миграции; старое не удаляем и не переименовываем, новое только со значением по умолчанию =====
-const DATA_V=4;
+const DATA_V=5;
 const MIG={
+ 5:o=>{const hp=o.stats.find(s=>s.id==='hp');if(hp){hp.kind='scale';hp.e='❤️'}const it=o.stats.find(s=>s.id==='int');if(it&&it.n==='Ум'){it.n='Интеллект';it.e='🧠'}if(!o.stats.find(s=>s.id==='cha'))o.stats.push({id:'cha',n:'Харизма',e:'✨',c:'#ffc27a',lv0:0});if(o.hp0===undefined)o.hp0=null},
  4:o=>{const old=(o.log||[]).length>0;o.profile.sex=o.profile.sex||'f';o.unl=Array.isArray(o.unl)?o.unl:(old?['day','cal','quests','shop','body']:[]);if(o.onb==null)o.onb=old?2:1},
  2:o=>{const P=o.profile;o.traits=[...(P.strengths||[]).map(t=>({t,k:'s',st:'',n:20})),...(P.weaknesses||[]).map(t=>({t,k:'w',st:'',n:3}))]},
  3:o=>{o.mods=Object.assign({cal:1,quests:1,shop:1,body:1},o.mods||{});for(const s of o.stats)if(s.lv0==null)s.lv0=0}};
-function blank(){return fill({v:DATA_V,onb:0,unl:[],profile:{name:'Герой',race:'обезьянка',cls:'',guild:'',fam:'Луна',quote:'',sex:'f'},traits:[],stats:DEF_STATS.map(s=>({...s})),habits:DEF_HABITS.map(h=>({...h})),quests:[],rewards:DEF_REWARDS.map(r=>({...r})),log:[],weights:[],bought:[],wear:[],show:false,created:today()})}
+function blank(){return fill({v:DATA_V,onb:0,unl:[],hp0:50,profile:{name:'Герой',race:'обезьянка',cls:'',guild:'',fam:'Луна',quote:'',sex:'f'},traits:[],stats:DEF_STATS.map(s=>({...s})),habits:DEF_HABITS.map(h=>({...h})),quests:[],rewards:DEF_REWARDS.map(r=>({...r})),log:[],weights:[],bought:[],wear:[],show:false,created:today()})}
 function valid(o){return o&&Number.isInteger(o.v)&&o.v>=1&&o.profile&&Array.isArray(o.stats)&&Array.isArray(o.habits)&&Array.isArray(o.quests)&&Array.isArray(o.rewards)&&Array.isArray(o.log)}
 function fill(o){
  const A=k=>{o[k]=Array.isArray(o[k])?o[k]:[]};['weights','bought','wear','events','ach','traits'].forEach(A);
@@ -494,7 +509,7 @@ function fill(o){
  // миграции по шагам; данные из более новой версии не трогаем (v не понижаем)
  if(o.v<DATA_V){try{store.setItem(KEY+'-pre-v'+o.v,JSON.stringify(o))}catch(e){}for(let v=o.v+1;v<=DATA_V;v++){if(MIG[v])MIG[v](o);o.v=v}}
  o.mods=Object.assign({cal:1,quests:1,shop:1,body:1},o.mods||{});for(const s of o.stats)if(s.lv0==null)s.lv0=0;
- o.profile.sex=o.profile.sex||'f';if(!Array.isArray(o.unl))o.unl=[];if(o.onb==null)o.onb=2;
+ o.profile.sex=o.profile.sex||'f';if(!Array.isArray(o.unl))o.unl=[];if(o.onb==null)o.onb=2;if(o.hp0===undefined)o.hp0=null;
  if(P.fam===undefined||P.fam==='')P.fam='Луна';
  for(const k of ['guild','fam','quote'])P[k]=P[k]||'';
  o.form=Object.assign({base:30,inc:10,every:2},o.form||{});
@@ -525,7 +540,14 @@ const costRow=()=>[1,2,3,4,5].map(cost).join(', ')+'…';
 const trOf=(id,k)=>S.traits.filter(x=>x.k===k&&x.st&&x.st===id);
 const trMult=id=>1+trOf(id,'s').reduce((a,x)=>a+(+x.n||0),0)/100;
 const trOff=id=>-trOf(id,'w').reduce((a,x)=>a+(+x.n||0),0)+(+((S.stats.find(s=>s.id===id)||{}).lv0)||0);
-const statPts=id=>Math.round(S.log.reduce((a,e)=>a+(e.stat===id?(+e.xp||0):0),0)*trMult(id));
+const kids=id=>S.stats.filter(x=>x.p===id&&!x.arch);
+const ownPts=id=>Math.round(S.log.reduce((a,e)=>a+(e.stat===id?(+e.xp||0):0),0)*trMult(id));
+const statPts=id=>ownPts(id)+kids(id).reduce((a,k)=>a+statPts(k.id),0);
+const isScale=s=>!!s&&s.kind==='scale';
+const hpVal=()=>Math.max(0,Math.min(100,Math.round(((S.hp0==null?50:S.hp0)+S.log.reduce((a,e)=>a+(+e.dh||0),0))*10)/10));
+const hpZone=v=>{let z=HPZ[0][1];for(const [k,t] of HPZ)if(v>=k)z=t;return z};
+// навыки по порядку: верхние, под ними их поднавыки
+function statList(){const out=[];for(const s of liveStats().filter(x=>!x.p)){out.push(Object.assign({lab:s.e+' '+s.n},s));for(const k of kids(s.id))out.push(Object.assign({lab:'  › '+k.e+' '+k.n},k))}for(const s of liveStats().filter(x=>x.p&&!statById(x.p)))out.push(Object.assign({lab:s.e+' '+s.n},s));return out}
 const totalXp=()=>S.log.reduce((a,e)=>a+(+e.xp||0),0);
 const charLv=()=>1+Math.floor(Math.sqrt(totalXp()/40));
 const charNeed=n=>40*(n-1)*(n-1);
@@ -547,9 +569,12 @@ let undoFn=null,toastT=0;
 function toast(t,fn){undoFn=fn||null;$('toastT').textContent=t;$('toastU').hidden=!fn;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),5000)}
 $('toastU').onclick=()=>{$('toast').classList.remove('on');if(undoFn){const f=undoFn;undoFn=null;f()}};
 function add(e,quiet){
- const lvB=charLv(),sB=e.stat?lvl(statPts(e.stat)).k:0;e.id=uid();e.ts=Date.now();e.date=e.date||today();e.xp=+e.xp||0;e.m=+e.m||0;e.coins=e.coins!=null?+e.coins:e.xp;S.log.push(e);save();renderAll();
- const sA=e.stat?lvl(statPts(e.stat)).k:0,st=e.stat&&statById(e.stat);
- if(!quiet)toast((e.coins<0?'':'+'+e.xp+' опыта · ')+(sA>sB&&st?'🎉 '+st.n+': уровень '+sL(sA+trOff(st.id))+'! ':pick(PRAISEF())),()=>{remove(e.id)});
+ if(e.dh){const T=today(),wk=monday(),dl=S.log.filter(x=>x.dh&&x.date===T).reduce((a,x)=>a+x.dh,0),wl=S.log.filter(x=>x.dh>0&&x.date>=wk).reduce((a,x)=>a+x.dh,0);
+  e.dh=e.dh>0?Math.max(0,Math.min(e.dh,HPCAP.dayUp-Math.max(0,dl),HPCAP.weekUp-wl)):Math.min(0,Math.max(e.dh,HPCAP.dayDown-Math.min(0,dl)));e.dh=Math.round(e.dh*100)/100;if(!e.dh)delete e.dh}
+ const scl=isScale(statById(e.stat));
+ const lvB=charLv(),sB=e.stat&&!scl?lvl(statPts(e.stat)).k:0;e.id=uid();e.ts=Date.now();e.date=e.date||today();e.xp=+e.xp||0;e.m=+e.m||0;e.coins=e.coins!=null?+e.coins:e.xp;S.log.push(e);save();renderAll();
+ const sA=e.stat&&!scl?lvl(statPts(e.stat)).k:0,st=e.stat&&statById(e.stat);
+ if(!quiet)toast((e.coins<0?'':'+'+e.xp+' опыта · ')+(e.dh?'❤️ '+(e.dh>0?'+':'')+e.dh+' · ':'')+(sA>sB&&st?'🎉 '+st.n+': уровень '+sL(sA+trOff(st.id))+'! ':pick(PRAISEF())),()=>{remove(e.id)});
  const m=mana();if(e.m&&m.left<0&&!quiet)setTimeout(()=>toast('Мана ушла в минус ('+m.left+'). Это не запрет, просто береги себя.'),5200);
  const lvA=charLv();if(lvA>lvB)setTimeout(()=>levelUp(lvA),400);
  return e}
@@ -660,8 +685,14 @@ function renderMe(){
  $('pMore').textContent=[P.guild&&'Гильдия: '+P.guild,P.fam&&'Фамильяр: '+P.fam,P.quote&&'«'+P.quote+'»'].filter(Boolean).join(' · ');
  $('hLvl').textContent='ур. '+lv;$('pLvl').textContent=lv;$('hCoins').textContent='🪙 '+coins();
  $('pNext').textContent='До уровня '+(lv+1)+': ещё '+(hi-xp)+' опыта'+(S.lvRew[lv+1]?' · награда: '+S.lvRew[lv+1]:'');$('pBar').style.width=Math.round((xp-lo)/(hi-lo)*100)+'%';
- $('stats').innerHTML=liveStats().map(s=>{const p=statPts(s.id),L=lvl(p),o=trOff(s.id),dl=L.k+o,tr=[...trOf(s.id,'s').map(x=>'💪 +'+x.n+'% очков'),...trOf(s.id,'w').map(x=>'🌧️ −'+x.n+' ур. от слабости')].join(' · ');
-  return `<div class="stat${dl<0?' neg':''}" style="--c:${esc(s.c)};--w:${Math.round((p-L.acc)/L.need*100)}%"><div class="t"><span>${esc(s.e)} ${esc(s.n)}</span><b>${sL(dl)}</b></div><div class="bar"><i></i></div><small>${p} очков · до ${sL(dl+1)}: ${L.acc+L.need-p}</small>${tr?`<small>${esc(tr)}</small>`:''}</div>`}).join('');
+ const kLv=k=>sL(lvl(statPts(k.id)).k+trOff(k.id));
+ $('stats').innerHTML=liveStats().filter(s=>!s.p||!statById(s.p)||statById(s.p).arch).map(s=>{
+  if(isScale(s)){const v=hpVal();return `<div class="stat sc" data-st="${esc(s.id)}" style="--c:${esc(s.c)};--w:${v}%"><div class="t"><span>${esc(s.e)} ${esc(s.n)}</span><b>${S.hp0==null?'?':Math.round(v)}</b></div>`+
+   (S.hp0==null?`<small>Как ты себя чувствуешь?</small><input type="range" id="hpR" min="0" max="100" step="5" value="50"><div class="row" style="justify-content:space-between"><small id="hpZ">нормально</small><button class="btn small" id="hpOk">Отметить</button></div>`
+   :`<div class="bar"><i></i>${HPZ.slice(1).map(([k])=>`<u style="left:${k}%"></u>`).join('')}</div><small>${hpZone(v)}</small>`)+`</div>`}
+  const ks=kids(s.id);if(ks.length){const p=statPts(s.id),L=lvl(p),dl=L.k+trOff(s.id);return `<div class="stat grp${dl<0?' neg':''}" data-st="${esc(s.id)}" style="--c:${esc(s.c)};--w:${Math.round((p-L.acc)/L.need*100)}%"><div class="t"><span>${esc(s.e)} ${esc(s.n)}</span><b>${sL(dl)}</b></div><div class="bar"><i></i></div><div class="kids">${ks.map(k=>`<span>${esc(k.e)} ${esc(k.n)} <b>${kLv(k)}</b></span>`).join('')}</div></div>`}
+  const p=statPts(s.id),L=lvl(p),o=trOff(s.id),dl=L.k+o,tr=[...trOf(s.id,'s').map(x=>'💪 +'+x.n+'% очков'),...trOf(s.id,'w').map(x=>'🌧️ −'+x.n+' ур. от слабости')].join(' · ');
+  return `<div class="stat${dl<0?' neg':''}" data-st="${esc(s.id)}" style="--c:${esc(s.c)};--w:${Math.round((p-L.acc)/L.need*100)}%"><div class="t"><span>${esc(s.e)} ${esc(s.n)}</span><b>${sL(dl)}</b></div><div class="bar"><i></i></div><small>${p} очков · до ${sL(dl+1)}: ${L.acc+L.need-p}</small>${tr?`<small>${esc(tr)}</small>`:''}</div>`}).join('');
  const td=S.log.filter(e=>e.date===today()&&(+e.xp>0)).slice().reverse();
  $('wins').innerHTML=td.length?(winsAll?td:td.slice(0,3)).map(e=>`<li><span>${esc(e.t)}</span><span>+${e.xp}</span></li>`).join(''):'<li class="empty" style="display:block;background:none;border:0">Пока пусто. Первая победа дня ждёт.</li>';
  $('winsMore').hidden=td.length<=3;$('winsMore').textContent=winsAll?'Свернуть':'Показать все ('+td.length+')';
@@ -693,9 +724,11 @@ $('fxPop').addEventListener('click',e=>{e.stopPropagation();const b=e.target.clo
 document.addEventListener('click',e=>{if(!$('fxPop').hidden&&!e.target.closest('#fxPop')){$('fxPop').hidden=true;$('fxBtn').setAttribute('aria-expanded','false')}});
 // настроение
 function renderFeel(){const d=today(),l=S.feel[d]||[],cur=l[l.length-1];
- $('feelB').innerHTML=FEELS.map(f=>`<button data-fv="${f[0]}" aria-pressed="${!!cur&&cur.v===f[0]}" aria-label="${f[2]}, мана ${sg(FEELV[f[0]])}" title="${f[2]}: ${sg(FEELV[f[0]])} ✦ маны">${f[1]}</button>`).join('');
- $('feelS').textContent='Каждая отметка добавляет к мане: 😣 −10 · 😕 −5 · 😐 0 · 🙂 +5 · 🤩 +10 (всего не больше ±20). Сегодня от настроения: '+sg(feelSum(d))+' ✦';
+ $('feelB').innerHTML=FEELS.map(f=>`<button data-fv="${f[0]}" aria-pressed="${!!cur&&cur.v===f[0]}" aria-label="${f[2]}, мана ${sg(FEELV[f[0]])}" title="${f[2]}: ${sg(FEELV[f[0]])} ✦ маны">${f[1]}<small>${FEELV[f[0]]?sg(FEELV[f[0]]):'0'}✦</small></button>`).join('');
+ $('feelS').textContent=l.length?'сегодня '+sg(feelSum(d))+' ✦':'';
  $('feelL').innerHTML=l.map((x,i)=>{const t=new Date(x.ts);return `<li><span class="note">${p2(t.getHours())}:${p2(t.getMinutes())}</span><b>${FEELS[x.v-1][1]}</b><span class="priv">${esc(x.n||'')}</span><button class="x" data-fdel="${i}" aria-label="Удалить">✕</button></li>`}).join('')}
+$('stats').addEventListener('input',e=>{if(e.target.id==='hpR'){$('hpZ').textContent=hpZone(+e.target.value);e.target.closest('.stat').querySelector('.t b').textContent=e.target.value}});
+$('stats').addEventListener('click',e=>{if(e.target.id==='hpOk'){S.hp0=+$('hpR').value;save();renderMe()}});
 $('feelB').addEventListener('click',e=>{const b=e.target.closest('[data-fv]');if(!b)return;const d=today();(S.feel[d]=S.feel[d]||[]).push({ts:Date.now(),v:+b.dataset.fv,n:$('feelN').value.trim()});$('feelN').value='';save();renderMe();renderCal()});
 $('feelL').addEventListener('click',e=>{const b=e.target.closest('[data-fdel]');if(!b)return;if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='точно?';return}S.feel[today()].splice(+b.dataset.fdel,1);save();renderMe();renderCal()});
 // ачивки
@@ -721,18 +754,20 @@ function renderDay(){
   else if(h.type==='cycle'){const l=lastOf(h),left=l?h.every-dayDiff(l,T):0;done=tn>0;ctrl=`<button class="chk" data-a="tog" data-h="${esc(h.id)}" aria-pressed="${done}" aria-label="${esc(h.t)}">${done?'✓':''}</button>`;sub=done?'сделано сегодня':l?(left>0?'через '+left+' '+pl(left,['день','дня','дней'])+' (раз в '+h.every+' дн.)':'пора! прошло '+dayDiff(l,T)+' дн.'):'раз в '+h.every+' дней · отметь, когда сделаешь'}
   else{done=tn>0;ctrl=`<div class="cnt">${tn?`<button data-a="minus" data-h="${esc(h.id)}" aria-label="Отменить последнюю">−</button>`:''}<button class="plus" data-a="plus" data-h="${esc(h.id)}" aria-label="Записать ${esc(h.t)}">+</button></div>`;sub=(tn?'сегодня ×'+tn+' · ':'')+'на неделе '+wn+mc}
   return `<div class="habit${done?' done':''}"><span class="e">${esc(h.e)}</span><span><span class="n">${esc(h.t)}</span><small>${sub}</small></span>${ctrl}</div>`}).join('')}</div>`).join('')||'<div class="empty">Дел пока нет. Добавь в ⚙️ → Дела.</div>';
- $('exS').innerHTML=liveStats().map(s=>`<option value="${esc(s.id)}">${esc(s.e)} ${esc(s.n)}</option>`).join('');
+ $('exS').innerHTML=statList().filter(s=>!isScale(s)).map(s=>`<option value="${esc(s.id)}">${esc(s.lab)}</option>`).join('');
 }
 $('habits').addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const h=S.habits.find(x=>x.id===b.dataset.h);if(!h)return;const T=today(),a=b.dataset.a;
  const mine=S.log.filter(x=>x.h===h.id&&x.date===T);const E={h:h.id,t:h.e+' '+h.t,stat:h.stat,xp:h.xp,m:h.m};
+ if(h.dh&&h.type!=='count')E.dh=+h.dh;
+ if(a==='plus'&&h.dh&&h.type==='count'){const st=h.step||1,was=mine.length*st;if(was<h.target&&was+st>=h.target)E.dh=+h.dh}
  if(a==='tog'){if(mine.length){remove(mine[mine.length-1].id);return}add(E)}
  else if(a==='plus'){const st=h.step||1,was=mine.length*st,now=was+st;add(E,h.type==='count'&&now<h.target);if(h.type==='count'&&was<h.target&&now>=h.target)toast('Норма выполнена! '+pick(PRAISEF()))}
  else if(a==='minus'&&mine.length)remove(mine[mine.length-1].id);
 });
 $('exB').onclick=()=>{const t=$('exT').value.trim();if(!t){$('exT').focus();return}const s=statById($('exS').value);add({t:(s?s.e+' ':'')+t,stat:s?s.id:null,xp:10,m:5});$('exT').value=''};
 $('exT').addEventListener('keydown',e=>{if(e.key==='Enter')$('exB').click()});
-$('penB').onclick=()=>{add({t:'🍩 '+G('Поддалась','Поддался')+' слабости',stat:null,xp:0,coins:-5,pen:true},true);toast(G('Записала','Записал')+' честно — это тоже сила. −5 🪙',()=>{const l=S.log.filter(x=>x.pen);if(l.length)remove(l[l.length-1].id)})};
+$('penB').onclick=()=>{add({t:'🍩 '+G('Поддалась','Поддался')+' слабости',stat:null,xp:0,coins:-5,pen:true,dh:-0.3},true);toast(G('Записала','Записал')+' честно — это тоже сила. −5 🪙',()=>{const l=S.log.filter(x=>x.pen);if(l.length)remove(l[l.length-1].id)})};
 
 // ===== календарь =====
 const HS=6,HE=24;let cMode='week',cRef=today(),cDay=null,drag=null;
@@ -881,7 +916,7 @@ function openEv(id,preset){
  ${sugHTML()}
  <div class="row"><label class="chip" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ePin"${d.pin?' checked':''}>📌 Закрепить — всегда видно в месяце</label><label class="chip" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="eAll"${d.allDay?' checked':''}>Весь день</label></div>
  <div class="row"><label class="note" style="flex:1.4">Дата<input type="date" id="eD" value="${esc(d.date)}"></label><label class="note" style="flex:1" data-tm="1"${d.allDay?' hidden':''}>С<input type="time" id="eS" step="900" value="${esc(d.start)}"></label><label class="note" style="flex:1" data-tm="1"${d.allDay?' hidden':''}>До<input type="time" id="eE" step="900" value="${esc(d.end)}"></label></div>
- <label class="note">Навык<select id="eSt"><option value="">— без навыка</option>${liveStats().map(s=>`<option value="${esc(s.id)}"${s.id===d.stat?' selected':''}>${esc(s.e)} ${esc(s.n)}</option>`).join('')}</select></label>
+ <label class="note">Навык<select id="eSt"><option value="">— без навыка</option>${statList().map(s=>`<option value="${esc(s.id)}"${s.id===d.stat?' selected':''}>${esc(s.lab)}</option>`).join('')}</select></label>
  <div class="row"><label class="note" style="flex:1">Опыт<input type="number" id="eX" min="0" max="200" value="${d.xp}"></label><label class="note" style="flex:1">Тратит маны ✦<input type="number" id="eM" min="0" max="100" value="${d.m}"></label></div>
  <label class="note">Заметка<input type="text" id="eN" maxlength="200" value="${esc(d.note||'')}"></label>
  <div class="row"><button class="btn" data-evs="1">Сохранить</button>${x?`<button class="btn mint" data-evd="1">${x.done?'↩ Не сделано':'✓ Сделано'}</button><button class="btn warn" data-evdel="1">Удалить</button>`:''}</div>`;
@@ -1038,7 +1073,7 @@ const SPG={hero:['🐒','Персонаж'],mods:['🧩','Разделы'],habit
 function hSub(h){const st=statById(h.stat),ty=h.type==='count'?`${h.target||1} ${h.unit==='мл'?'мл':h.unit==='стакан'?'стак.':'раз'} в день`:h.type==='week'?`${h.target||1}× в неделю`:h.type==='cycle'?`раз в ${h.every||7} дн.`:h.type==='day'?'раз в день':'';
  return [ty,`+${h.xp} опыта`,`${h.m||0} ✦`,st?st.e+' '+st.n:''].filter(Boolean).join(' · ')}
 function renderSet(){
- const P=S.profile,st=liveStats().map(s=>[s.id,s.e+' '+s.n]),arch=S.stats.filter(s=>s.arch);
+ const P=S.profile,st=statList().map(s=>[s.id,s.lab]),arch=S.stats.filter(s=>s.arch);
  $('setData').hidden=setPage!=='data';$('setH').hidden=!!setPage;
  if(!setPage){
   const off=MODS.filter(m=>!modOn(m[0])).map(m=>m[2].toLowerCase());
@@ -1055,17 +1090,19 @@ function renderSet(){
   b=gs.map(o=>`<div class="sg">${esc(o.g)}</div>`+o.l.map(i=>{const h=S.habits[i],k='h:'+i;return row(k,h.e,h.t,hSub(h))+(setItem===k?`<div class="ied">
    <div class="rw2"><label>Значок<input type="text" data-p="habits.${i}.e" value="${esc(h.e)}" maxlength="4"></label><label>Название<input type="text" data-p="habits.${i}.t" value="${esc(h.t)}" maxlength="40"></label></div>
    <div class="g2"><label>Опыт<input type="number" data-p="habits.${i}.xp" min="0" max="200" value="${h.xp}"></label><label>Мана ✦<input type="number" data-p="habits.${i}.m" min="0" max="100" value="${h.m||0}"></label>
-   <label>Навык<select data-p="habits.${i}.stat">${opt(st,h.stat,'— без навыка')}</select></label><label>Группа<input type="text" data-p="habits.${i}.g" value="${esc(h.g||'')}" maxlength="20"></label>
+   <label>Навык<select data-p="habits.${i}.stat" data-re="1">${opt(st,h.stat,'— без навыка')}</select></label>${isScale(statById(h.stat))?`<label>Здоровье ± (за раз)<input type="number" data-p="habits.${i}.dh" min="-1" max="1" step="0.1" value="${h.dh||0}"></label>`:''}<label>Группа<input type="text" data-p="habits.${i}.g" value="${esc(h.g||'')}" maxlength="20"></label>
    <label>Как отмечать<select data-p="habits.${i}.type" data-re="1">${opt(Object.entries(TYPES),h.type)}</select></label>
    ${h.type==='count'?`<label>Считать в<select data-op="unit" data-i="${i}">${opt([['стакан','стаканах'],['мл','миллилитрах'],['раз','разах']],['стакан','мл','раз'].includes(h.unit)?h.unit:'раз')}</select></label><label>За одно нажатие<input type="number" data-p="habits.${i}.step" min="1" max="5000" value="${h.step||1}"></label>`:''}
    ${h.type==='count'||h.type==='week'?`<label>${h.type==='count'?'Норма в день':'Раз в неделю'}<input type="number" data-p="habits.${i}.target" min="1" max="20000" value="${h.target||1}"></label>`:''}
    ${h.type==='cycle'?`<label>Раз в N дней<input type="number" data-p="habits.${i}.every" min="1" max="365" value="${h.every||7}"></label>`:''}</div>
    ${del('delh',i)}</div>`:'')}).join('')).join('')+`<button class="btn small ghost" data-op="addh">+ дело</button>`}
  else if(setPage==='stats'){
-  b=liveStats().map(s=>{const i=S.stats.indexOf(s),k='st:'+s.id,ds=delSt[s.id]||0;return row(k,s.e,s.n,statPts(s.id)+' очк.'+(s.lv0?` · старт ${s.lv0>0?'+':''}${s.lv0} ур`:''),s.c)+(setItem===k?`<div class="ied">
+  const tops=liveStats().filter(x=>!x.p&&!isScale(x));
+  b=statList().map(s0=>{const s=statById(s0.id),i=S.stats.indexOf(s),k='st:'+s.id,ds=delSt[s.id]||0,sc=isScale(s),hasK=kids(s.id).length;
+   return row(k,s.e,(s.p&&statById(s.p)?'› ':'')+s.n,sc?'шкала: '+hpVal()+' · '+hpZone(hpVal()):statPts(s.id)+' очк.'+(s.lv0?` · старт ${s.lv0>0?'+':''}${s.lv0} ур`:''),s.c)+(setItem===k?`<div class="ied">
    <div class="rw2"><label>Значок<input type="text" data-p="stats.${i}.e" value="${esc(s.e)}" maxlength="4"></label><label>Название<input type="text" data-p="stats.${i}.n" value="${esc(s.n)}" maxlength="24"></label></div>
-   <div class="g2"><label>Начать с уровня<input type="number" data-p="stats.${i}.lv0" min="-50" max="50" value="${s.lv0||0}"></label><label class="crow" style="align-self:end">Цвет<input type="color" data-p="stats.${i}.c" value="${esc(s.c)}"></label></div>
-   <div class="note">Как ощущаешь себя сейчас: −3 — слабо, 0 — с нуля, 5 — уже неплохо.</div>
+   <div class="g2">${sc?`<label>Старт на шкале (0–100)<input type="number" data-p="hp0" min="0" max="100" value="${S.hp0==null?50:S.hp0}"></label>`:`<label>Начать с уровня<input type="number" data-p="stats.${i}.lv0" min="-50" max="50" value="${s.lv0||0}"></label>`}<label class="crow" style="align-self:end">Цвет<input type="color" data-p="stats.${i}.c" value="${esc(s.c)}"></label>
+   ${!sc&&!hasK?`<label style="grid-column:1/-1">Входит в<select data-p="stats.${i}.p" data-re="1">${opt(tops.filter(x=>x.id!==s.id).map(x=>[x.id,x.e+' '+x.n]),s.p||'','— самостоятельный')}</select></label>`:''}</div>
    <div class="row"><button class="btn small ghost" data-op="arch" data-id="${esc(s.id)}">📦 В архив</button><button class="x warn" data-op="delst" data-id="${esc(s.id)}">${['🗑 удалить','Точно?','Ещё раз?'][ds]||'🗑 удалить'}</button></div>
    ${ds===3?`<div class="row"><input type="text" id="delName" placeholder="Впиши «${esc(s.n)}»" style="flex:1"><button class="btn small warn" data-op="delst" data-id="${esc(s.id)}">Удалить навсегда</button></div>`:''}</div>`:'')}).join('')+
   `<button class="btn small ghost" data-op="addst">+ навык</button>`+
@@ -1088,7 +1125,7 @@ function renderSet(){
 function setPath(p,v){const ks=p.split('.');let o=S;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=v}
 $('setBox').addEventListener('change',e=>{const t=e.target;
  if(t.dataset.op==='unit'){const h=S.habits[+t.dataset.i],u=t.value;h.unit=u;if(u==='мл'){h.step=250;h.target=2000}else{h.step=1;h.target=u==='стакан'?8:Math.min(h.target||5,50)}save();renderAll(true);renderSet();return}
- if(!t.dataset.p)return;let v=t.type==='checkbox'?(t.checked?1:0):t.type==='number'?Math.round(+t.value||0):t.value.trim();setPath(t.dataset.p,v);
+ if(!t.dataset.p)return;let v=t.type==='checkbox'?(t.checked?1:0):t.type==='number'?(String(t.step).includes('.')?Math.round((+t.value||0)*100)/100:Math.round(+t.value||0)):t.value.trim();setPath(t.dataset.p,v);
  if(t.dataset.p.endsWith('.type')){const h=S.habits[+t.dataset.p.split('.')[1]];if(h.type==='count'&&!h.target)h.target=8;if(h.type==='week'&&!h.target)h.target=3;if(h.type==='cycle'&&!h.every)h.every=7}
  save();renderAll(true);if(t.dataset.re)renderSet()});
 $('setBox').addEventListener('click',e=>{
@@ -1147,7 +1184,7 @@ $('bkLater').onclick=()=>{store.setItem(KEY+'-bks',String(Date.now()+864e5));bkC
 const CLASSES=[['Целитель','🌿','заботится о себе и других'],['Воин','⚔️','дисциплина, тело, сила'],['Маг','🔮','учёба и знания'],['Бард','🎭','люди и творчество'],['Следопыт','🏹','новое и приключения']];
 const FEELLV=[[null,'нет'],[-2,'слабо'],[0,'норм'],[2,'сильно']];
 let wz=null;
-function wizOpen(){wz={i:0,name:'',sex:'',cls:'',fam:'',st:Object.fromEntries(DEF_STATS.map(s=>[s.id,0]))};wizShow();$('welcome').hidden=false}
+function wizOpen(){wz={i:0,name:'',sex:'',cls:'',fam:'',str:0,hp:50,subs:new Set()};wizShow();$('welcome').hidden=false}
 function wizShow(){const i=wz.i,back=i>0?`<button class="x wback" data-w="back">‹ назад</button>`:'',dots=i>0?`<div class="tdots">${[1,2,3,4,5].map(n=>`<i class="${n===i?'on':''}"></i>`).join('')}</div>`:'';
  const f=wz.sex==='m'?(a,b)=>b:(a,b)=>a;let h='';
  if(i===0)h=`<div class="wbig">🐒</div><h2>Привет!</h2><p>Это игра, где персонаж — ты. Дела в жизни дают опыт, опыт — уровни, монеты — настоящие награды.</p><button class="btn" data-w="go">✨ Создать персонажа</button><button class="btn ghost" data-w="file">📂 У меня есть файл персонажа</button><p class="note">Всё хранится только в этом телефоне.</p>`;
@@ -1155,23 +1192,31 @@ function wizShow(){const i=wz.i,back=i>0?`<button class="x wback" data-w="back">
  else if(i===2)h=`<h2>Как к тебе обращаться?</h2><p class="note">Чтобы приложение писало правильно.</p><button class="wopt${wz.sex==='f'?' on':''}" data-w="sex" data-v="f"><span class="si">👩</span><span><b>Она</b><small>«ты сделала»</small></span></button><button class="wopt${wz.sex==='m'?' on':''}" data-w="sex" data-v="m"><span class="si">👨</span><span><b>Он</b><small>«ты сделал»</small></span></button>`;
  else if(i===3)h=`<h2>Твой класс</h2><p class="note">Это просто образ. Поменять можно в любой момент.</p>${CLASSES.map(([n,e,d])=>`<button class="wopt${wz.cls===n?' on':''}" data-w="cls" data-v="${n}"><span class="si">${e}</span><span><b>${n}</b><small>${d}</small></span></button>`).join('')}`;
  else if(i===4)h=`<h2>Твой фамильяр</h2><p>С тобой живёт кошка-фамильяр. Она комментирует твои дела. Обычно глупости.</p><label class="note">Как её зовут?<input type="text" id="wzF" maxlength="20" value="${esc(wz.fam)}" placeholder="Луна" autocomplete="off"></label><button class="btn" data-w="next">Дальше</button>`;
- else if(i===5)h=`<h2>Что качаем?</h2><p class="note">Как ты сейчас в каждом? Ненужное — «нет».</p><div class="wst">${DEF_STATS.map(s=>`<div class="wsr"><span>${s.e} ${esc(s.n)}</span><div class="seg">${FEELLV.map(([v,t])=>`<button data-w="st" data-id="${s.id}" data-v="${v}" aria-pressed="${wz.st[s.id]===v}">${t}</button>`).join('')}</div></div>`).join('')}</div><button class="btn" data-w="done"${Object.values(wz.st).some(v=>v!==null)?'':' disabled'}>${f('Готова!','Готов!')}</button>`;
+ else if(i===5){const chips=g=>`<div class="chips">${SUBS[g].map(([id,e,n])=>`<button class="chip${wz.subs.has(id)?' on':''}" data-w="sub" data-id="${id}">${e} ${n}</button>`).join('')}</div>`;
+  h=`<h2>Что качаем?</h2>
+  <div class="wsr"><b>💪 Сила</b><small class="note">движение, тренировки, шаги</small><div class="seg">${[[-2,'слабо'],[0,'норм'],[2,'сильно']].map(([v,t])=>`<button data-w="str" data-v="${v}" aria-pressed="${wz.str===v}">${t}</button>`).join('')}</div></div>
+  <div class="wsr"><b>❤️ Здоровье <span id="wzHv">${wz.hp}</span></b><small class="note">как ты себя чувствуешь? <span id="wzHz">${hpZone(wz.hp)}</span></small><input type="range" id="wzH" min="0" max="100" step="5" value="${wz.hp}"></div>
+  <div class="wsr"><b>🧠 Интеллект</b><small class="note">что развиваешь? можно ничего</small>${chips('int')}</div>
+  <div class="wsr"><b>✨ Харизма</b><small class="note">над чем работаешь?</small>${chips('cha')}</div>
+  <button class="btn" data-w="done">${f('Готова!','Готов!')}</button>`}
  $('wiz').innerHTML=`<div class="row wtop">${back}${dots}</div>`+h;
  const n=$('wzN');if(n){n.oninput=()=>{wz.name=n.value.trim();$('wzGo').disabled=!wz.name};n.onkeydown=e=>{if(e.key==='Enter'&&wz.name){wz.i++;wizShow()}};setTimeout(()=>n.focus(),60)}
- const fm=$('wzF');if(fm)fm.oninput=()=>{wz.fam=fm.value.trim()}}
+ const fm=$('wzF');if(fm)fm.oninput=()=>{wz.fam=fm.value.trim()}
+ const hr=$('wzH');if(hr)hr.oninput=()=>{wz.hp=+hr.value;$('wzHv').textContent=wz.hp;$('wzHz').textContent=hpZone(wz.hp)}}
 $('wiz').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;
  if(w==='back'){wz.i--;wizShow();return}
  if(w==='file'){fileMode='first';$('file').value='';$('file').click();return}
  if(w==='go'||w==='next'){wz.i++;wizShow();return}
  if(w==='sex'){wz.sex=b.dataset.v;wizShow();setTimeout(()=>{wz.i++;wizShow()},180);return}
  if(w==='cls'){wz.cls=b.dataset.v;wizShow();setTimeout(()=>{wz.i++;wizShow()},180);return}
- if(w==='st'){wz.st[b.dataset.id]=b.dataset.v==='null'?null:+b.dataset.v;wizShow();return}
+ if(w==='str'){wz.str=+b.dataset.v;wizShow();return}
+ if(w==='sub'){const id=b.dataset.id;wz.subs.has(id)?wz.subs.delete(id):wz.subs.add(id);b.classList.toggle('on');return}
  if(w==='done')wizDone()});
 function wizDone(){
  S=blank();const P=S.profile;P.name=wz.name||'Герой';P.sex=wz.sex||'f';P.cls=wz.cls||'Целитель';P.fam=wz.fam||'Луна';
- for(const s of S.stats){const v=wz.st[s.id];if(v===null)s.arch=1;else s.lv0=v||0}
- const live=new Set(liveStats().map(s=>s.id));S.habits=S.habits.filter(h=>!h.stat||live.has(h.stat));
- if(!S.habits.length)S.habits.push({id:uid(),g:'Дела',t:'Первое дело',e:'⭐',type:'free',stat:[...live][0]||'',xp:10,m:5});
+ statById('str').lv0=wz.str;S.hp0=wz.hp;
+ for(const g of ['int','cha'])for(const [id,e,n] of SUBS[g])if(wz.subs.has(id))S.stats.push({id,n,e,c:statById(g).c,p:g,lv0:0});
+ const fk=g=>(kids(g)[0]||{}).id||g;for(const h of S.habits){if(h.id==='study')h.stat=fk('int');if(h.id==='brave')h.stat=fk('cha')}
  if(P.sex==='m'){S.fx=S.fx.filter(f=>f.id!=='pms'&&f.id!=='period');const sl=S.fx.find(f=>f.id==='sleep');if(sl)sl.t='😴 Выспался'}
  S.onb=1;save();$('welcome').hidden=true;renderAll();go('me');setTimeout(()=>coach(CORE),350)}
 
@@ -1179,17 +1224,25 @@ function wizDone(){
 const UNL={shop:2,cal:3,quests:4,body:5};
 const TABN={day:'Сегодня',cal:'Календарь',quests:'Квесты',shop:'Награды',body:'Тело'};
 const tabStep=t=>({unl:t,t:null,sel:`#tabs [data-go="${t}"]`,act:'tap',h:'🔓 Новый раздел: '+TABN[t],p:'Нажми на него.'});
+const lastE=()=>S.log[S.log.length-1]||{};
 const CORE=[
- {t:'me',sel:'.hero .portrait',h:()=>'Это '+S.profile.name,p:'Твой персонаж. Растёт, когда ты делаешь дела в жизни.'},
- {t:'me',sel:'#stats',h:'Навыки',p:'Каждое дело качает свой навык. У навыка свой уровень.'},
- {t:'me',sel:['#pNext','.who .xpbar'],h:'Опыт и уровень',p:'Все дела вместе растят общий уровень. С уровнями открываются новые разделы.'},
- {t:'me',sel:'.portrait .mana',h:'✦ Мана',p:'Силы на день. Дела тратят ману, сон и хорошее настроение — добавляют.'},
- {t:'me',sel:'#fxBtn',h:'Эффекты дня',p:()=>G('Выспалась','Выспался')+' или болеешь — отметь тут, и мана изменится.'},
- {t:'me',sel:'#feelB',act:'tap',h:'Настроение',p:'Как ты сейчас? Нажми смайлик.'},
- tabStep('day'),
- {t:'day',sel:()=>document.querySelector('#habits .plus,#habits .chk'),act:'tap',h:'Отметь дело',p:'Нажми «+» у любого дела — получишь опыт и монеты.'},
- {t:'day',sel:()=>$('dMana').closest('.card'),h:'Мана дня',p:'Здесь видно, сколько сил осталось. Перебор не запрещён — просто береги себя.'},
- {t:null,sel:'#gear',h:'Настройки',p:()=>'Тут меняется всё: дела, навыки, награды. Следующий раздел откроется на уровне '+Math.min(...Object.values(UNL))+'.'}];
+ {t:'me',sel:'.hero .portrait',h:()=>'Это '+S.profile.name,p:'Твой персонаж. Растёт от твоих дел.'},
+ {t:'me',sel:'[data-st="str"]',h:'💪 Сила',p:'Движение, тренировки, шаги.'},
+ {t:'me',sel:'[data-st="hp"]',if:()=>S.hp0==null,act:'tap',tap:'#hpOk',h:'❤️ Здоровье',p:'Подвинь ползунок: как ты себя чувствуешь? И нажми «Отметить».'},
+ {t:'me',sel:'[data-st="hp"]',h:'❤️ Здоровье — шкала',p:'Полезное двигает вверх, вредное — вниз. Медленно: за месяц не исправить всё.'},
+ {t:'me',sel:'[data-st="int"]',h:'🧠 Интеллект',p:'Складывается из навыков развития: языки, учёба, хобби.'},
+ {t:'me',sel:'[data-st="cha"]',h:'✨ Харизма',p:'Из социальных навыков: границы, открытость и других.'},
+ {t:'me',sel:['#pNext','.who .xpbar'],h:'Общий уровень',p:'Растёт от всех дел. С уровнями открываются разделы.'},
+ {t:'me',sel:'.portrait .mana',h:'✦ Мана',p:'Силы на день. Дела тратят, отдых добавляет.'},
+ {t:'me',sel:'#feelB',act:'tap',h:'Настроение',p:'Влияет на ману. Как ты сейчас?'},
+ {t:'me',sel:'.portrait .mana',h:()=>'✦ Мана: '+mana().max,p:()=>'Настроение дало '+sg(feelSum(today()))+' ✦.'},
+ {...tabStep('day'),p:'Здесь отмечаешь дела. Нажми.'},
+ {t:'day',sel:()=>document.querySelector('#habits .habit'),act:'tap',tap:'.plus,.chk',h:'Отметь дело',p:'Нажми «+» или галочку.'},
+ {t:'me',sel:()=>{const e=lastE(),s=statById(e.stat);return s?document.querySelector(`[data-st="${s.p&&statById(s.p)?s.p:s.id}"]`):$('pNext')},
+  h:()=>{const e=lastE();return '+'+(e.xp||0)+' опыта'+(e.dh?' · ❤️ '+sg(e.dh):'')},
+  p:()=>{const e=lastE(),s=statById(e.stat);return e.dh?'Здоровье сдвинулось чуть-чуть. Так и задумано.':isScale(s)?'Ушло в общий уровень. Здоровье сдвинется, когда сделаешь норму.':s?'Ушло в «'+s.n+'» и в общий уровень.':'Ушло в общий уровень.'}},
+ {t:null,sel:'#hCoins',h:()=>'+'+(lastE().coins||0)+' 🪙',p:'Монеты за дела. Тратятся на награды.'},
+ {t:null,sel:'#gear',h:'Настройки',p:'Тут меняются дела, навыки и всё остальное.'}];
 const TOURS={
  shop:[tabStep('shop'),{t:'shop',sel:'#hCoins',h:'Монеты',p:'Капают за каждое дело.'},{t:'shop',sel:'#shop',h:'Лавка наград',p:'Покупай себе награды за монеты. Свои добавляются ниже.'}],
  cal:[tabStep('cal'),{t:'cal',sel:'#cBody',h:'Календарь',p:'Тап по пустому месту — новое событие. Подержи событие — перетащить. Свайп — другая неделя.'}],
@@ -1199,7 +1252,7 @@ let CM=null,cmQ=[];
 const cmTxt=v=>typeof v==='function'?v():v;
 function cmEls(st){const s=typeof st.sel==='function'?st.sel():st.sel;return (Array.isArray(s)?s:[s]).map(x=>typeof x==='string'?document.querySelector(x):x).filter(Boolean)}
 function coach(steps){if(CM){cmQ.push(steps);return}CM={steps,i:0};cmShow()}
-function cmShow(){const st=CM.steps[CM.i];
+function cmShow(){const st=CM.steps[CM.i];if(st.if&&!st.if()){cmNext();return}
  if(st.unl&&!S.unl.includes(st.unl)){S.unl.push(st.unl);save();applyMods()}
  if(st.t)go(st.t);
  const els=cmEls(st);if(!els.length){cmNext();return}
@@ -1216,7 +1269,7 @@ function cmEnd(){const was=CM;CM=null;$('cm').hidden=true;if(was&&was.steps===CO
 $('cmNext').onclick=cmNext;
 $('cmSkip').onclick=()=>{if(!CM)return;for(const st of CM.steps.slice(CM.i))if(st.unl&&!S.unl.includes(st.unl))S.unl.push(st.unl);save();cmEnd();applyMods()};
 // пока идёт обучение — нажимается только подсвеченное
-const cmBlock=e=>{if(!CM||e.target.closest('#cmB,#lvup,#toast'))return;const st=CM.steps[CM.i];if(st.act==='tap'&&cmEls(st).some(el=>el.contains(e.target))){if(e.type==='click')setTimeout(cmNext,450);return}e.preventDefault();e.stopPropagation()};
+const cmBlock=e=>{if(!CM||e.target.closest('#cmB,#lvup,#toast'))return;const st=CM.steps[CM.i];if(st.act==='tap'&&cmEls(st).some(el=>el.contains(e.target))){if(e.type==='click'&&(!st.tap||e.target.closest(st.tap))&&!CM.adv){CM.adv=1;setTimeout(()=>{if(CM)CM.adv=0;cmNext()},650)}return}e.preventDefault();e.stopPropagation()};
 ['click','pointerdown','touchstart'].forEach(t=>document.addEventListener(t,cmBlock,{capture:true,passive:false}));
 // разделы по уровням
 const cmQd=new Set();

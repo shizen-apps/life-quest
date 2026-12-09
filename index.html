@@ -242,6 +242,18 @@ input[type=color]{width:44px;height:40px;border:1px solid var(--line);border-rad
 .shead{display:flex;align-items:center;gap:8px;margin-bottom:10px}.shead h2{margin:0;font-size:20px}
 .sback{background:none;border:0;color:var(--accent,#9be3c0);font:inherit;font-weight:800;font-size:16px;padding:6px 4px;cursor:pointer}
 #setData .ed{display:grid;gap:8px}
+.wzo .wiz{max-width:420px;width:calc(100vw - 24px);display:grid;gap:10px;max-height:calc(100vh - 32px);overflow:auto}
+.wiz h2{margin:0}.wiz p{margin:0}.wbig{font-size:64px;text-align:center;line-height:1.1}
+.wtop{justify-content:space-between;min-height:24px}.wtop .tdots{margin-left:auto}
+.wopt{display:flex;align-items:center;gap:12px;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:11px 12px;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.wopt .si{font-size:24px;width:1.3em;text-align:center}.wopt b{display:block}.wopt small{display:block;color:var(--mute);font-size:13px}
+.wopt.on{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 14%,var(--panel2))}
+.wst{display:grid;gap:8px}.wsr{display:grid;gap:4px}.wsr .seg{display:grid;grid-template-columns:repeat(4,1fr)}.wsr .seg button{padding:7px 2px;font-size:13px}
+#cm{position:fixed;inset:0;z-index:60;pointer-events:none}
+.cmh{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(8,9,12,.74);outline:2px solid var(--mint);transition:left .2s,top .2s,width .2s,height .2s;pointer-events:none}
+.cmh.tap{animation:cmp 1.3s ease-in-out infinite}@keyframes cmp{50%{outline-color:transparent;outline-offset:6px}}
+.cmb{position:fixed;left:12px;right:12px;max-width:420px;margin:0 auto;background:var(--panel);border:1px solid var(--mint);border-radius:16px;padding:12px 14px;pointer-events:auto;display:grid;gap:6px;box-shadow:0 10px 30px #0008}
+.cmb b{font-size:17px}
 .sw{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .15s;margin:0}
 .sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
 .sw:checked{background:var(--accent,#9be3c0)}.sw:checked::after{left:21px}
@@ -304,7 +316,7 @@ input[type=color]{width:44px;height:40px;border:1px solid var(--line);border-rad
   <h2>Победы сегодня</h2>
   <ul class="wins" id="wins"></ul>
   <div class="row" style="margin-top:6px"><button class="btn small ghost" id="winsMore" hidden>Показать все</button></div>
-  <h2>Какая я</h2>
+  <h2 data-g="Какая я|Какой я">Какая я</h2>
   <div class="traits">
     <div class="card"><h3>💚 Сильные стороны</h3><ul id="str"></ul></div>
     <div class="card priv"><h3>🌧️ Слабые места</h3><ul id="weak"></ul></div>
@@ -322,14 +334,14 @@ input[type=color]{width:44px;height:40px;border:1px solid var(--line);border-rad
   <div class="card" style="display:grid;gap:6px;margin-bottom:10px"><div class="row" style="justify-content:space-between"><b>✦ Мана</b><b id="dMana">—</b></div><div class="xpbar"><i id="dManaBar" style="background:linear-gradient(90deg,#3b5a86,#8ec5ff)"></i></div><div class="note" id="dManaTxt"></div></div>
   
   <div id="habits"></div>
-  <h2>Сделала что-то ещё?</h2>
+  <h2 data-g="Сделала что-то ещё?|Сделал что-то ещё?">Сделала что-то ещё?</h2>
   <div class="card" style="display:grid;gap:8px">
-    <div class="extra"><input type="text" id="exT" placeholder="Например: разобрала почту" maxlength="80"><select id="exS" aria-label="Навык"></select><button class="btn mint" id="exB">+ записать</button></div>
+    <div class="extra"><input type="text" id="exT" placeholder="Например: разобрала почту" data-gp="Например: разобрала почту|Например: разобрал почту" maxlength="80"><select id="exS" aria-label="Навык"></select><button class="btn mint" id="exB">+ записать</button></div>
     <div class="note">+10 опыта</div>
   </div>
   <h2>Честность</h2>
   <div class="card row" style="justify-content:space-between">
-    <span>Поддалась слабости (вредное, лишняя покупка)?</span>
+    <span data-g="Поддалась слабости (вредное, лишняя покупка)?|Поддался слабости (вредное, лишняя покупка)?">Поддалась слабости (вредное, лишняя покупка)?</span>
     <button class="btn ghost small" id="penB">🍩 Да, было (−5 🪙)</button>
   </div>
 </section>
@@ -415,15 +427,9 @@ input[type=color]{width:44px;height:40px;border:1px solid var(--line);border-rad
 
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastU">Отменить</button></div>
 
-<div class="over" id="welcome" hidden><div class="card">
-  <h2 style="margin:0">Привет! 🐒</h2>
-  <p style="margin:0">Это твоя игра жизни: дела дают опыт, опыт — уровни, монеты — настоящие награды.</p>
-  <p class="note" style="margin:0">Всё хранится только в этом телефоне.</p>
-  <button class="btn" id="wFile">📂 Загрузить файл персонажа</button>
-  <button class="btn ghost" id="wBlank">Начать с чистого листа</button>
-</div></div>
+<div class="over wzo" id="welcome" hidden><div class="card wiz" id="wiz"></div></div>
 
-<div class="tour" id="tour" hidden role="dialog" aria-live="polite"><div class="te" id="tE"></div><b id="tH"></b><div id="tP"></div><div class="tdots" id="tD"></div><div class="row"><button class="x" id="tSkip">пропустить</button><button class="btn" id="tNext" style="margin-left:auto">Дальше</button></div></div>
+<div id="cm" hidden><div class="cmh" id="cmH"></div><div class="cmb" id="cmB" role="dialog" aria-live="polite"><b id="cmT"></b><div id="cmP"></div><div class="row"><span class="note" id="cmN"></span><button class="x" id="cmSkip" style="margin-left:auto">пропустить</button><button class="btn small" id="cmNext">Дальше</button></div></div></div>
 <div class="over" id="evEd" hidden><div class="card" id="evCard"></div></div>
 
 <div class="over lvup" id="lvup" hidden><div class="card" style="text-align:center">
@@ -475,11 +481,12 @@ const sg=n=>(n>0?'+':n<0?'−':'±')+Math.abs(n);
 const gain=(xp,m)=>(xp?`<span class="tg xp">+${xp} опыта</span>`:'')+(m?` <span class="tg mn">−${m} ✦ маны</span>`:'');
 const TYPES={day:'раз в день',count:'счётчик в день',week:'N раз в неделю',free:'сколько угодно',cycle:'раз в N дней'};
 // ===== версия данных: каждое обновление = шаг миграции; старое не удаляем и не переименовываем, новое только со значением по умолчанию =====
-const DATA_V=3;
+const DATA_V=4;
 const MIG={
+ 4:o=>{const old=(o.log||[]).length>0;o.profile.sex=o.profile.sex||'f';o.unl=Array.isArray(o.unl)?o.unl:(old?['day','cal','quests','shop','body']:[]);if(o.onb==null)o.onb=old?2:1},
  2:o=>{const P=o.profile;o.traits=[...(P.strengths||[]).map(t=>({t,k:'s',st:'',n:20})),...(P.weaknesses||[]).map(t=>({t,k:'w',st:'',n:3}))]},
  3:o=>{o.mods=Object.assign({cal:1,quests:1,shop:1,body:1},o.mods||{});for(const s of o.stats)if(s.lv0==null)s.lv0=0}};
-function blank(){return fill({v:DATA_V,profile:{name:'Герой',race:'обезьянка',cls:'Целитель',guild:'',fam:'',quote:''},traits:[],stats:DEF_STATS.map(s=>({...s})),habits:DEF_HABITS.map(h=>({...h})),quests:[],rewards:DEF_REWARDS.map(r=>({...r})),log:[],weights:[],bought:[],wear:[],show:false,created:today()})}
+function blank(){return fill({v:DATA_V,onb:0,unl:[],profile:{name:'Герой',race:'обезьянка',cls:'',guild:'',fam:'Луна',quote:'',sex:'f'},traits:[],stats:DEF_STATS.map(s=>({...s})),habits:DEF_HABITS.map(h=>({...h})),quests:[],rewards:DEF_REWARDS.map(r=>({...r})),log:[],weights:[],bought:[],wear:[],show:false,created:today()})}
 function valid(o){return o&&Number.isInteger(o.v)&&o.v>=1&&o.profile&&Array.isArray(o.stats)&&Array.isArray(o.habits)&&Array.isArray(o.quests)&&Array.isArray(o.rewards)&&Array.isArray(o.log)}
 function fill(o){
  const A=k=>{o[k]=Array.isArray(o[k])?o[k]:[]};['weights','bought','wear','events','ach','traits'].forEach(A);
@@ -487,7 +494,8 @@ function fill(o){
  // миграции по шагам; данные из более новой версии не трогаем (v не понижаем)
  if(o.v<DATA_V){try{store.setItem(KEY+'-pre-v'+o.v,JSON.stringify(o))}catch(e){}for(let v=o.v+1;v<=DATA_V;v++){if(MIG[v])MIG[v](o);o.v=v}}
  o.mods=Object.assign({cal:1,quests:1,shop:1,body:1},o.mods||{});for(const s of o.stats)if(s.lv0==null)s.lv0=0;
- if(P.fam===undefined||P.fam==='')P.fam='Нэро';
+ o.profile.sex=o.profile.sex||'f';if(!Array.isArray(o.unl))o.unl=[];if(o.onb==null)o.onb=2;
+ if(P.fam===undefined||P.fam==='')P.fam='Луна';
  for(const k of ['guild','fam','quote'])P[k]=P[k]||'';
  o.form=Object.assign({base:30,inc:10,every:2},o.form||{});
  o.fx=Array.isArray(o.fx)&&o.fx.length?o.fx:DEF_FX.map(f=>({...f}));
@@ -504,6 +512,9 @@ const IDB={db:null,
  set(k,v){if(!this.db)return false;try{this.db.transaction('kv','readwrite').objectStore('kv').put(v,k);return true}catch(e){return false}},
  del(k){if(this.db)try{this.db.transaction('kv','readwrite').objectStore('kv').delete(k)}catch(e){}}};
 let S=null,memWarned=false;
+// род: G('сделала','сделал')
+const G=(f,m)=>S&&S.profile&&S.profile.sex==='m'?m:f;
+function applyGender(){const m=S&&S.profile.sex==='m';document.querySelectorAll('[data-g]').forEach(el=>{const p=el.dataset.g.split('|');el.textContent=m?p[1]:p[0]});document.querySelectorAll('[data-gp]').forEach(el=>{const p=el.dataset.gp.split('|');el.placeholder=m?p[1]:p[0]})}
 function save(){const js=JSON.stringify(S);const okI=IDB.set(KEY,js);let okL=true;try{store.setItem(KEY,js)}catch(e){okL=false}
  if(!okI&&!okL){MEM[KEY]=js;if(!memWarned){memWarned=true;setTimeout(()=>toast('Здесь браузер не даёт сохранять: всё работает, но до закрытия вкладки. Сохрани копию в ⚙️.'),600)}}}
 
@@ -530,7 +541,7 @@ function mana(d){d=d||today();const on=S.fxDay.date===d?S.fxDay.on:[],mood=feelS
  return{max,spent,plan,left:max-spent,mood,fx}}
 
 // ===== похвала, тосты, журнал =====
-const PRAISE=['Засчитано. Ты сделала больше, чем кажется.','Вот это да. Плюс в копилку.','Записала — значит было. Не обесценивай.','Маленький шаг тоже шаг. Горжусь.','Ещё одно! Ты в ударе.','Сделано. Можно гордиться, это бесплатно.','Опыт капает. Персонаж растёт.','Ты молодец. Да, вот прям ты.','Красота. Целитель лечит и себя тоже.','Галочка поставлена, мир стал чуть лучше.'];
+const PRAISEF=()=>['Засчитано. Ты '+G('сделала','сделал')+' больше, чем кажется.','Вот это да. Плюс в копилку.',G('Записала','Записал')+' — значит было. Не обесценивай.','Маленький шаг тоже шаг. Горжусь.','Ещё одно! Ты в ударе.','Сделано. Можно гордиться, это бесплатно.','Опыт капает. Персонаж растёт.','Ты молодец. Да, вот прям ты.','Красота. Заботься и о себе тоже.','Галочка поставлена, мир стал чуть лучше.'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 let undoFn=null,toastT=0;
 function toast(t,fn){undoFn=fn||null;$('toastT').textContent=t;$('toastU').hidden=!fn;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),5000)}
@@ -538,13 +549,13 @@ $('toastU').onclick=()=>{$('toast').classList.remove('on');if(undoFn){const f=un
 function add(e,quiet){
  const lvB=charLv(),sB=e.stat?lvl(statPts(e.stat)).k:0;e.id=uid();e.ts=Date.now();e.date=e.date||today();e.xp=+e.xp||0;e.m=+e.m||0;e.coins=e.coins!=null?+e.coins:e.xp;S.log.push(e);save();renderAll();
  const sA=e.stat?lvl(statPts(e.stat)).k:0,st=e.stat&&statById(e.stat);
- if(!quiet)toast((e.coins<0?'':'+'+e.xp+' опыта · ')+(sA>sB&&st?'🎉 '+st.n+': уровень '+sL(sA+trOff(st.id))+'! ':pick(PRAISE)),()=>{remove(e.id)});
+ if(!quiet)toast((e.coins<0?'':'+'+e.xp+' опыта · ')+(sA>sB&&st?'🎉 '+st.n+': уровень '+sL(sA+trOff(st.id))+'! ':pick(PRAISEF())),()=>{remove(e.id)});
  const m=mana();if(e.m&&m.left<0&&!quiet)setTimeout(()=>toast('Мана ушла в минус ('+m.left+'). Это не запрет, просто береги себя.'),5200);
  const lvA=charLv();if(lvA>lvB)setTimeout(()=>levelUp(lvA),400);
  return e}
 function remove(id){const i=S.log.findIndex(x=>x.id===id);if(i>=0){S.log.splice(i,1);save();renderAll()}}
 function levelUp(n){$('lvN').textContent=n;const it=WEAR.filter(w=>w.lv===n),r=S.lvRew[n];$('lvT').textContent=[r?'🎁 Награда: '+r:'',it.length?'Открыто в гардеробе: '+it.map(w=>w.e+' '+w.t).join(', '):''].filter(Boolean).join(' · ')||'Персонаж стал сильнее. Так держать.';$('lvup').hidden=false}
-$('lvOk').onclick=()=>{$('lvup').hidden=true};
+$('lvOk').onclick=()=>{$('lvup').hidden=true;setTimeout(checkUnl,250)};
 
 // ===== рисунок персонажа =====
 const WEAR=[
@@ -629,7 +640,7 @@ let neroT=0,neroLast=-1;
 function neroSay(force){
  const b=$('neroSay');if(!b)return;
  const done=S.log.filter(e=>e.date===today()&&(+e.xp>0)).length;
- const pool=[...NERO,done?`Ты сделала ${done}. Я сделала 0. Мы команда.`:'Ты ничего не сделала. Я тоже. Мы команда.'];
+ const pool=[...NERO,done?`Ты ${G('сделала','сделал')} ${done}. Я сделала 0. Мы команда.`:'Ты ничего не '+G('сделала','сделал')+'. Я тоже. Мы команда.'];
  let i;do{i=Math.floor(Math.random()*pool.length)}while(i===neroLast&&pool.length>1);neroLast=i;
  const t=pool[i];b.textContent=t;b.hidden=false;
  if(/царап|АТАКА|укус/i.test(t))document.querySelectorAll('.nero .scr').forEach(s=>{s.animate([{opacity:1},{opacity:1,offset:.6},{opacity:0}],{duration:900})});
@@ -716,12 +727,12 @@ $('habits').addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const h=S.habits.find(x=>x.id===b.dataset.h);if(!h)return;const T=today(),a=b.dataset.a;
  const mine=S.log.filter(x=>x.h===h.id&&x.date===T);const E={h:h.id,t:h.e+' '+h.t,stat:h.stat,xp:h.xp,m:h.m};
  if(a==='tog'){if(mine.length){remove(mine[mine.length-1].id);return}add(E)}
- else if(a==='plus'){const st=h.step||1,was=mine.length*st,now=was+st;add(E,h.type==='count'&&now<h.target);if(h.type==='count'&&was<h.target&&now>=h.target)toast('Норма выполнена! '+pick(PRAISE))}
+ else if(a==='plus'){const st=h.step||1,was=mine.length*st,now=was+st;add(E,h.type==='count'&&now<h.target);if(h.type==='count'&&was<h.target&&now>=h.target)toast('Норма выполнена! '+pick(PRAISEF()))}
  else if(a==='minus'&&mine.length)remove(mine[mine.length-1].id);
 });
 $('exB').onclick=()=>{const t=$('exT').value.trim();if(!t){$('exT').focus();return}const s=statById($('exS').value);add({t:(s?s.e+' ':'')+t,stat:s?s.id:null,xp:10,m:5});$('exT').value=''};
 $('exT').addEventListener('keydown',e=>{if(e.key==='Enter')$('exB').click()});
-$('penB').onclick=()=>{add({t:'🍩 Поддалась слабости',stat:null,xp:0,coins:-5,pen:true},true);toast('Записала честно — это тоже сила. −5 🪙',()=>{const l=S.log.filter(x=>x.pen);if(l.length)remove(l[l.length-1].id)})};
+$('penB').onclick=()=>{add({t:'🍩 '+G('Поддалась','Поддался')+' слабости',stat:null,xp:0,coins:-5,pen:true},true);toast(G('Записала','Записал')+' честно — это тоже сила. −5 🪙',()=>{const l=S.log.filter(x=>x.pen);if(l.length)remove(l[l.length-1].id)})};
 
 // ===== календарь =====
 const HS=6,HE=24;let cMode='week',cRef=today(),cDay=null,drag=null;
@@ -846,7 +857,7 @@ $('cFit').onclick=()=>{cMode='week';setH((innerHeight-170)/(HE-HS));setTimeout((
 $('cBody').addEventListener('wheel',e=>{if(e.ctrlKey&&cMode==='week'){e.preventDefault();setH(JH*(e.deltaY<0?1.1:1/1.1))}},{passive:false});
 // окно события
 let evDraft=null;
-const evSort=l=>l.slice().sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||(b.allDay?1:0)-(a.allDay?1:0)||String(a.start).localeCompare(String(b.start)));
+const evSort=l=>l.slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(b.pin?1:0)-(a.pin?1:0)||(b.allDay?1:0)-(a.allDay?1:0)||String(a.start).localeCompare(String(b.start)));
 // подсказки: дела по группам + недавние события, чтобы не вводить заново
 function sugHTML(){
  const g={};for(const h of S.habits){(g[h.g||'Дела']=g[h.g||'Дела']||[]).push(h)}
@@ -855,12 +866,14 @@ function sugHTML(){
  return `<details class="sug"><summary class="note">Выбрать из своих дел</summary>
  ${rec.length?`<div class="note">Недавние</div><div class="chips">${rec.map(x=>chip(`data-sre="${esc(x.id)}"`,(x.pin?'📌':'')+x.t)).join('')}</div>`:''}
  ${Object.keys(g).map(k=>`<div class="note">${esc(k)}</div><div class="chips">${g[k].map(h=>chip(`data-sh="${esc(h.id)}"`,h.e+' '+h.t)).join('')}</div>`).join('')}</details>`}
-function dayMenu(d){const dt=D(d);
+function dayMenu(d){const dt=D(d);evT=Date.now();
  $('evCard').innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${dt.getDate()} ${MONG[dt.getMonth()]}, ${WDS[dt.getDay()]}</h2><button class="icon-btn" data-evx="1" aria-label="Закрыть">✕</button></div>
  ${(()=>{const l=evSort(S.events.filter(x=>x.date===d));return l.length?`<ul class="dlist">${l.map(x=>`<li><span>${x.done?'✅':x.pin?'📌':'⬜'} ${x.allDay?'весь день':esc(x.start)} ${esc(x.t)}</span><button class="x" data-evo2="${esc(x.id)}">открыть</button></li>`).join('')}</ul>`:'<div class="note">В этот день пока ничего.</div>'})()}
  <button class="btn" data-dm="new" data-d="${d}">+ Добавить событие</button><button class="btn ghost" data-dm="pin" data-d="${d}">📌 Закрепить на весь день (работа, ДР, встреча)</button><button class="btn ghost" data-dm="open" data-d="${d}">📖 Открыть страницу дня</button>`;
  $('evEd').hidden=false}
+let evT=0;
 function openEv(id,preset){
+ evT=Date.now();
  const x=id?S.events.find(v=>v.id===id):null;evDraft=x?{...x}:Object.assign({id:'',t:'',date:today(),start:'10:00',end:'11:00',stat:'',xp:15,m:10,note:'',done:false,pin:false,allDay:false},preset||{});
  const d=evDraft;
  $('evCard').innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${x?'Событие':'Новое событие'}</h2><button class="icon-btn" data-evx="1" aria-label="Закрыть">✕</button></div>
@@ -876,6 +889,7 @@ function openEv(id,preset){
 function readEv(){const d=evDraft;d.t=$('eT').value.trim();d.date=$('eD').value||today();d.start=$('eS').value||'10:00';d.end=$('eE').value||'11:00';if(toMin(d.end)<=toMin(d.start))d.end=fromMin(Math.min(HE*60,toMin(d.start)+60));d.stat=$('eSt').value;d.xp=Math.max(0,+$('eX').value||0);d.m=Math.max(0,+$('eM').value||0);d.note=$('eN').value.trim();d.pin=$('ePin').checked;d.allDay=$('eAll').checked;if(d.allDay){d.start='00:00';d.end='00:00'}return d}
 $('evEd').addEventListener('change',e=>{if(e.target.id==='eAll'){$('evCard').querySelectorAll('[data-tm]').forEach(l=>l.hidden=e.target.checked);if(!e.target.checked&&toMin($('eE').value)<=toMin($('eS').value)){$('eS').value='10:00';$('eE').value='11:00'}}});
 $('evEd').addEventListener('click',e=>{
+ if(Date.now()-evT<450)return; // «эхо» тапа, который открыл окно
  if(e.target===$('evEd')||e.target.closest('[data-evx]')){$('evEd').hidden=true;return}
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.dm){const d=b.dataset.d;if(b.dataset.dm==='new')openEv(null,{date:d});else if(b.dataset.dm==='pin')openEv(null,{date:d,pin:true,allDay:true,xp:0,m:0});else{$('evEd').hidden=true;cDay=d;renderCal();setTimeout(()=>$('dayP').scrollIntoView({behavior:'smooth',block:'nearest'}),50)}return}
@@ -889,7 +903,7 @@ $('evEd').addEventListener('click',e=>{
 // панель дня
 function renderDayP(){
  const box=$('dayP');if(!cDay||(cMode==='month'&&!cDP)){box.hidden=true;return}box.hidden=false;
- const d=cDay,dt=D(d),isT=d===today(),fl=S.feel[d]||[],ev=S.events.filter(x=>x.date===d).sort((a,b)=>a.start.localeCompare(b.start)),lg=S.log.filter(e=>e.date===d&&!e.ev),m=isT?mana():S.days[d];
+ const d=cDay,dt=D(d),isT=d===today(),fl=S.feel[d]||[],ev=S.events.filter(x=>x.date===d).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||a.start.localeCompare(b.start)),lg=S.log.filter(e=>e.date===d&&!e.ev),m=isT?mana():S.days[d];
  box.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="font-size:18px">${WDL[dt.getDay()]}, ${dt.getDate()} ${MONG[dt.getMonth()]}</h3><button class="x" data-dp="close" aria-label="Закрыть день">✕</button></div>
  <div class="sec"><b>✦ Мана: ${m?Math.max(0,m.max-m.spent)+' / '+m.max:'—'}</b>${m?'':''}</div>
  <div class="sec"><b>Настроение</b><ul class="feell">${fl.map((x,i)=>{const t=new Date(x.ts);return `<li><span class="note">${p2(t.getHours())}:${p2(t.getMinutes())}</span><b>${FEELS[x.v-1][1]}</b><span class="priv">${esc(x.n||'')}</span><button class="x" data-dp="fdel" data-i="${i}" aria-label="Удалить">✕</button></li>`}).join('')||'<li class="note">не отмечено</li>'}</ul>
@@ -940,13 +954,13 @@ function renderQuests(){
   ${op?`<ul class="steps">${q.steps.map((s,i)=>{const dn=qStepDone(q,i);return `<li class="${dn?'dn':''}"><button class="chk" data-a="step" data-q="${esc(q.id)}" data-i="${i}" aria-pressed="${dn}" aria-label="${esc(s.t)}">${dn?'✓':''}</button><span class="st">${esc(s.t)}</span>${stepCtl(q,i,n)}</li>`}).join('')}</ul>
   ${addRow(q,'Новый шаг')}
   ${q.jar?`<div class="jar priv"><div class="row" style="justify-content:space-between"><b>🫙 Копилка</b><span>${jarSum}${q.jar.target?' из '+q.jar.target:''} ${esc(q.jar.cur||'')}</span></div>${q.jar.target?`<div class="qbar"><i style="width:${Math.min(100,Math.round(jarSum/q.jar.target*100))}%"></i></div>`:''}
-   <div class="row"><input type="number" id="js-${esc(q.id)}" placeholder="Сколько отложила" min="0" inputmode="decimal" style="flex:1"><button class="btn small mint" data-a="jar" data-q="${esc(q.id)}">Отложила</button></div>
+   <div class="row"><input type="number" id="js-${esc(q.id)}" placeholder="${G('Сколько отложила','Сколько отложил')}" min="0" inputmode="decimal" style="flex:1"><button class="btn small mint" data-a="jar" data-q="${esc(q.id)}">${G('Отложила','Отложил')}</button></div>
    <div class="row"><input type="number" id="jt-${esc(q.id)}" placeholder="Цель (сумма)" min="0" inputmode="decimal" style="flex:1" value="${q.jar.target||''}"><button class="btn small ghost" data-a="jart" data-q="${esc(q.id)}">Задать цель</button></div>
    ${q.jar.items.length?`<ul class="hist">${q.jar.items.slice(-5).reverse().map(x=>`<li>${esc(ddmm(x.date))} · +${esc(x.sum)}</li>`).join('')}</ul>`:''}</div>`:''}
   <div class="row"><button class="btn small mint" data-a="close" data-q="${esc(q.id)}">${sureX==='c:'+q.id?'Точно? Станет ачивкой':'🏆 Квест выполнен'}</button><button class="btn small ghost" data-a="delq" data-q="${esc(q.id)}">${sureX==='q:'+q.id?'Точно удалить квест?':'Удалить квест'}</button></div>`:''}</div>`}).join('')||'<div class="empty">Пока целей нет. Создай внизу.</div>';
  $('psych').innerHTML=ps.map(q=>{const op=openQ.has(q.id),tot=S.log.filter(e=>e.q===q.id).length;
   return `<div class="quest"><button class="qh" data-q="${esc(q.id)}" aria-expanded="${op}"><span class="e">${esc(q.e||'🌗')}</span><h3>${esc(q.t)}</h3><span class="pr">×${tot}</span></button>
-  ${op?`<div style="display:grid;gap:8px">${q.steps.map((s,i)=>{const c=S.log.filter(e=>e.q===q.id&&e.k===s.id).length;return `<div class="rep"><span>${esc(s.t)}</span><b>×${c}</b><span class="row" style="gap:2px;flex-wrap:nowrap"><button class="btn small mint" data-a="rep" data-q="${esc(q.id)}" data-i="${i}">Сделала</button>${stepCtl(q,i,q.steps.length)}</span></div>`}).join('')}</div>
+  ${op?`<div style="display:grid;gap:8px">${q.steps.map((s,i)=>{const c=S.log.filter(e=>e.q===q.id&&e.k===s.id).length;return `<div class="rep"><span>${esc(s.t)}</span><b>×${c}</b><span class="row" style="gap:2px;flex-wrap:nowrap"><button class="btn small mint" data-a="rep" data-q="${esc(q.id)}" data-i="${i}">${G('Сделала','Сделал')}</button>${stepCtl(q,i,q.steps.length)}</span></div>`}).join('')}</div>
   ${addRow(q,'Новое испытание')}
   <div class="row"><button class="btn small mint" data-a="close" data-q="${esc(q.id)}">${sureX==='c:'+q.id?'Точно? Станет ачивкой':'🏆 Пройден'}</button><button class="btn small ghost" data-a="delq" data-q="${esc(q.id)}">${sureX==='q:'+q.id?'Точно удалить квест?':'Удалить квест'}</button></div>`:''}</div>`}).join('')||'<div class="empty">Пока пусто.</div>';
 }
@@ -958,7 +972,7 @@ function qClick(e){
  else if(a==='addstep'){const inp=$('ns-'+q.id);const t=inp&&inp.value.trim();if(!t)return;const pv=$('np-'+q.id).value,pos=pv==='end'?q.steps.length:+pv;q.steps.splice(pos,0,{id:uid(),t});save();renderQuests();const n=$('ns-'+q.id);if(n)n.focus()}
  else if(a==='up'||a==='down'){const j=a==='up'?i-1:i+1;if(j<0||j>=q.steps.length)return;[q.steps[i],q.steps[j]]=[q.steps[j],q.steps[i]];save();renderQuests()}
  else if(a==='delstep'){const k=q.id+':'+i;if(sureX!==k){sureX=k;renderQuests();return}const s=q.steps[i];S.log=S.log.filter(x=>!(x.q===q.id&&x.k===s.id));q.steps.splice(i,1);sureX='';save();renderAll()}
- else if(a==='jar'){const v=parseFloat(String($('js-'+q.id).value).replace(',','.'));if(!(v>0))return;q.jar.items.push({date:today(),sum:Math.round(v*100)/100});add({q:q.id,t:'🫙 Отложила на «'+q.t+'»',stat:'gold',xp:10})}
+ else if(a==='jar'){const v=parseFloat(String($('js-'+q.id).value).replace(',','.'));if(!(v>0))return;q.jar.items.push({date:today(),sum:Math.round(v*100)/100});add({q:q.id,t:'🫙 '+G('Отложила','Отложил')+' на «'+q.t+'»',stat:'gold',xp:10})}
  else if(a==='jart'){const v=parseFloat(String($('jt-'+q.id).value).replace(',','.'));q.jar.target=v>0?Math.round(v):0;save();renderQuests()}
  else if(a==='close'){const k='c:'+q.id;if(sureX!==k){sureX=k;renderQuests();return}q.closed=today();sureX='';openQ.delete(q.id);save();renderAll();toast('🏆 Ачивка: '+q.t,()=>{delete q.closed;save();renderAll()})}
  else if(a==='delq'){const k='q:'+q.id;if(sureX!==k){sureX=k;renderQuests();return}S.quests=S.quests.filter(x=>x!==q);sureX='';save();renderAll()}
@@ -1035,7 +1049,7 @@ function renderSet(){
  const del=(op,i,id)=>`<button class="x warn" data-op="${op}"${i!=null?` data-i="${i}"`:''}${id?` data-id="${esc(id)}"`:''}>🗑 удалить</button>`;
  let b='';
  if(setPage==='hero')b=`<div class="ied">${[['name','Имя'],['race','Раса'],['cls','Класс'],['guild','Гильдия'],['fam','Фамильяр'],['quote','Девиз']].map(([k,l])=>`<label>${l}<input type="text" data-p="profile.${k}" value="${esc(P[k]||'')}" maxlength="${k==='quote'?120:40}"></label>`).join('')}</div>`;
- else if(setPage==='mods')b=`<div class="note">Не нужно — выключи. Данные не пропадут.</div>`+MODS.map(([k,ic,t,d])=>`<label class="li tg2"><span class="si">${ic}</span><span class="lt"><b>${t}</b><small>${d}</small></span><input type="checkbox" class="sw" data-p="mods.${k}"${modOn(k)?' checked':''}></label>`).join('');
+ else if(setPage==='mods')b=`<div class="note">Не нужно — выключи. Данные не пропадут.</div>`+MODS.map(([k,ic,t,d])=>modLocked(k)?`<div class="li"><span class="si">${ic}</span><span class="lt"><b>${t}</b><small>🔒 откроется на ур. ${UNL[k]}</small></span><button class="btn small ghost" data-op="unl" data-k="${k}">открыть</button></div>`:`<label class="li tg2"><span class="si">${ic}</span><span class="lt"><b>${t}</b><small>${d}</small></span><input type="checkbox" class="sw" data-p="mods.${k}"${S.mods[k]!==0?' checked':''}></label>`).join('');
  else if(setPage==='habits'){
   const gs=[];S.habits.forEach((h,i)=>{const g=h.g||'Дела';let o=gs.find(x=>x.g===g);if(!o)gs.push(o={g,l:[]});o.l.push(i)});
   b=gs.map(o=>`<div class="sg">${esc(o.g)}</div>`+o.l.map(i=>{const h=S.habits[i],k='h:'+i;return row(k,h.e,h.t,hSub(h))+(setItem===k?`<div class="ied">
@@ -1080,6 +1094,7 @@ $('setBox').addEventListener('change',e=>{const t=e.target;
 $('setBox').addEventListener('click',e=>{
  const b=e.target.closest('[data-op]');if(!b)return;const op=b.dataset.op,i=+b.dataset.i,id=b.dataset.id;
  if(op==='page'){setPage=b.dataset.pg;setItem=null;renderSet();window.scrollTo(0,0);return}
+ if(op==='unl'){const k=b.dataset.k;S.mods[k]=1;cmQd.add(k);save();go('me');coach(TOURS[k]);return}
  if(op==='back'){setPage=null;setItem=null;renderSet();window.scrollTo(0,0);return}
  if(op==='it'){setItem=setItem===b.dataset.k?null:b.dataset.k;renderSet();const o=document.querySelector('#setBox .li.on');if(o)o.scrollIntoView({block:'nearest',behavior:'smooth'});return}
  const two=()=>{if(b.classList.contains('sure'))return true;b.classList.add('sure');b.textContent='точно?';return false};
@@ -1099,7 +1114,8 @@ $('setBox').addEventListener('click',e=>{
 
 // ===== вкладки =====
 const TABS=['me','day','cal','quests','shop','body','set'];
-const modOn=t=>!S||!S.mods||S.mods[t]!==0;
+const modLocked=t=>!!S&&t!=='me'&&t!=='set'&&!(t==='day'&&S.onb>=2)&&!(S.unl||[]).includes(t);
+const modOn=t=>!S||((!S.mods||S.mods[t]!==0)&&!modLocked(t));
 function applyMods(){document.querySelectorAll('#tabs button').forEach(b=>{b.hidden=!modOn(b.dataset.go)});const cur=(document.querySelector('[data-tab]:not([hidden])')||{}).dataset;if(cur&&!modOn(cur.tab))go('me')}
 function go(t){if(!TABS.includes(t)||(S&&S.show&&t==='body')||!modOn(t))t='me';document.querySelectorAll('[data-tab]').forEach(s=>s.hidden=s.dataset.tab!==t);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===t?'page':'false'));try{history.replaceState(null,'','#'+t)}catch(e){}window.scrollTo(0,0);if(t==='set'){setPage=null;setItem=null;renderSet()}if(t==='cal')renderCal()}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.go)});
@@ -1111,34 +1127,104 @@ function applyShow(){document.body.classList.toggle('show',!!S.show);$('sShow').
 $('sExport').onclick=()=>{const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='квест-'+(S.profile.name||'герой')+'-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);$('sNote').textContent='Файл сохранён в «Загрузки». Перешли его себе в избранное, чтобы точно не потерять.';store.setItem(KEY+'-bk',String(Date.now()))};
 let fileMode='';
 $('sImport').onclick=()=>{fileMode='restore';$('file').value='';$('file').click()};
-$('wFile').onclick=()=>{fileMode='first';$('file').value='';$('file').click()};
 $('file').addEventListener('change',async()=>{
  const f=$('file').files[0];if(!f)return;let o=null;try{o=JSON.parse(await f.text())}catch(e){}
- if(!valid(o)){note('Это не файл персонажа. Нужен .json, который тебе прислали или который ты сохраняла.');return}
+ if(!valid(o)){note('Это не файл персонажа. Нужен .json, который тебе прислали или который ты '+G('сохраняла','сохранял')+'.');return}
  if(o.v>DATA_V){note('Файл из более новой версии приложения. Обнови страницу и загрузи ещё раз.');return}
  if(fileMode==='restore'&&S&&S.log.length&&!confirm('Заменить всё, что сейчас в игре, данными из файла?'))return;
- S=fill(o);if(!S.created)S.created=today();save();$('welcome').hidden=true;renderAll();applyShow();go('me');toast('Готово! Привет, '+S.profile.name+' 🐒');if(fileMode==='first'&&!store.getItem(KEY+'-tour'))setTimeout(tourStart,600);bkCheck();
+ S=fill(o);if(!S.created)S.created=today();save();$('welcome').hidden=true;renderAll();applyShow();go('me');toast('Готово! Привет, '+S.profile.name+' 🐒');if(S.onb<2)setTimeout(()=>coach(CORE),600);else setTimeout(checkUnl,600);bkCheck();
 });
 function note(t){if(!document.querySelector('[data-tab="set"]').hidden)$('sNote').textContent=t;else toast(t)}
 let resetSure=false;
 $('sReset').onclick=()=>{if(!resetSure){resetSure=true;$('sReset').textContent='Точно? Всё сотрётся. Нажми ещё раз';$('sNote').textContent='Сначала сохрани копию — на всякий случай.';return}store.removeItem(KEY);IDB.del(KEY);setTimeout(()=>location.reload(),200)};
-$('wBlank').onclick=()=>{S=blank();save();$('welcome').hidden=true;renderAll();go('me');tourStart()};
 // ===== копия: плашка раз в неделю + просим браузер не стирать данные =====
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 function bkCheck(){if(!S)return;const last=+store.getItem(KEY+'-bk')||0,snooze=+store.getItem(KEY+'-bks')||0,age=dayDiff(S.created||today(),today()),days=last?Math.floor((Date.now()-last)/864e5):null;
  const need=Date.now()>snooze&&age>=3&&(days==null||days>=7);$('bkBar').hidden=!need;if(need)$('bkT').textContent='💾 '+(days==null?'Сохрани первую копию':'Копии не было '+days+' '+pl(days,['день','дня','дней']))}
 $('bkGo').onclick=()=>{$('sExport').click();bkCheck();toast('Копия в «Загрузках». Перешли её себе в избранное')};
 $('bkLater').onclick=()=>{store.setItem(KEY+'-bks',String(Date.now()+864e5));bkCheck()};
-// ===== обучение: 6 коротких шагов, листает вкладки =====
-const TOUR=[['🐒','Это ты','Дела дают опыт, опыт — уровни. Персонаж растёт вместе с тобой.','me'],['✦','Мана','Запас сил на день. Дела тратят, сон и хорошее настроение добавляют.','me'],['✅','Сегодня','Отмечай дела — каждое даёт опыт и монеты.','day'],['📅','Календарь','Тап — открыть. Подержи — перетащить. Свайп — другая неделя.','cal'],['🎁','Награды','Копи монеты и покупай себе настоящие награды.','shop'],['💾','Копия','Всё хранится только в телефоне. Раз в неделю сохраняй копию — приложение напомнит.','me']];
-let tI=-1,TS=TOUR;
-function tourShow(){const t=TS[tI];go(t[3]);$('tE').textContent=t[0];$('tH').textContent=t[1];$('tP').textContent=t[2];$('tD').innerHTML=TS.map((_,i)=>`<i class="${i===tI?'on':''}"></i>`).join('');$('tNext').textContent=tI===TS.length-1?'Поехали!':'Дальше';document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('hl',b.dataset.go===t[3]&&tI<TS.length-1));$('tour').hidden=false}
-function tourEnd(){tI=-1;$('tour').hidden=true;document.querySelectorAll('#tabs .hl').forEach(b=>b.classList.remove('hl'));store.setItem(KEY+'-tour','1');go('me')}
-function tourStart(){TS=TOUR.filter(t=>modOn(t[3]));tI=0;tourShow()}
-$('tNext').onclick=()=>{if(tI>=TS.length-1){tourEnd();return}tI++;tourShow()};$('tSkip').onclick=tourEnd;
-$('sTour').onclick=tourStart;
+// ===== старт: создание персонажа по шагам =====
+const CLASSES=[['Целитель','🌿','заботится о себе и других'],['Воин','⚔️','дисциплина, тело, сила'],['Маг','🔮','учёба и знания'],['Бард','🎭','люди и творчество'],['Следопыт','🏹','новое и приключения']];
+const FEELLV=[[null,'нет'],[-2,'слабо'],[0,'норм'],[2,'сильно']];
+let wz=null;
+function wizOpen(){wz={i:0,name:'',sex:'',cls:'',fam:'',st:Object.fromEntries(DEF_STATS.map(s=>[s.id,0]))};wizShow();$('welcome').hidden=false}
+function wizShow(){const i=wz.i,back=i>0?`<button class="x wback" data-w="back">‹ назад</button>`:'',dots=i>0?`<div class="tdots">${[1,2,3,4,5].map(n=>`<i class="${n===i?'on':''}"></i>`).join('')}</div>`:'';
+ const f=wz.sex==='m'?(a,b)=>b:(a,b)=>a;let h='';
+ if(i===0)h=`<div class="wbig">🐒</div><h2>Привет!</h2><p>Это игра, где персонаж — ты. Дела в жизни дают опыт, опыт — уровни, монеты — настоящие награды.</p><button class="btn" data-w="go">✨ Создать персонажа</button><button class="btn ghost" data-w="file">📂 У меня есть файл персонажа</button><p class="note">Всё хранится только в этом телефоне.</p>`;
+ else if(i===1)h=`<h2>Как тебя зовут?</h2><input type="text" id="wzN" maxlength="30" value="${esc(wz.name)}" placeholder="Имя или прозвище" autocomplete="off"><button class="btn" data-w="next" id="wzGo"${wz.name?'':' disabled'}>Дальше</button>`;
+ else if(i===2)h=`<h2>Как к тебе обращаться?</h2><p class="note">Чтобы приложение писало правильно.</p><button class="wopt${wz.sex==='f'?' on':''}" data-w="sex" data-v="f"><span class="si">👩</span><span><b>Она</b><small>«ты сделала»</small></span></button><button class="wopt${wz.sex==='m'?' on':''}" data-w="sex" data-v="m"><span class="si">👨</span><span><b>Он</b><small>«ты сделал»</small></span></button>`;
+ else if(i===3)h=`<h2>Твой класс</h2><p class="note">Это просто образ. Поменять можно в любой момент.</p>${CLASSES.map(([n,e,d])=>`<button class="wopt${wz.cls===n?' on':''}" data-w="cls" data-v="${n}"><span class="si">${e}</span><span><b>${n}</b><small>${d}</small></span></button>`).join('')}`;
+ else if(i===4)h=`<h2>Твой фамильяр</h2><p>С тобой живёт кошка-фамильяр. Она комментирует твои дела. Обычно глупости.</p><label class="note">Как её зовут?<input type="text" id="wzF" maxlength="20" value="${esc(wz.fam)}" placeholder="Луна" autocomplete="off"></label><button class="btn" data-w="next">Дальше</button>`;
+ else if(i===5)h=`<h2>Что качаем?</h2><p class="note">Как ты сейчас в каждом? Ненужное — «нет».</p><div class="wst">${DEF_STATS.map(s=>`<div class="wsr"><span>${s.e} ${esc(s.n)}</span><div class="seg">${FEELLV.map(([v,t])=>`<button data-w="st" data-id="${s.id}" data-v="${v}" aria-pressed="${wz.st[s.id]===v}">${t}</button>`).join('')}</div></div>`).join('')}</div><button class="btn" data-w="done"${Object.values(wz.st).some(v=>v!==null)?'':' disabled'}>${f('Готова!','Готов!')}</button>`;
+ $('wiz').innerHTML=`<div class="row wtop">${back}${dots}</div>`+h;
+ const n=$('wzN');if(n){n.oninput=()=>{wz.name=n.value.trim();$('wzGo').disabled=!wz.name};n.onkeydown=e=>{if(e.key==='Enter'&&wz.name){wz.i++;wizShow()}};setTimeout(()=>n.focus(),60)}
+ const fm=$('wzF');if(fm)fm.oninput=()=>{wz.fam=fm.value.trim()}}
+$('wiz').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=b.dataset.w;
+ if(w==='back'){wz.i--;wizShow();return}
+ if(w==='file'){fileMode='first';$('file').value='';$('file').click();return}
+ if(w==='go'||w==='next'){wz.i++;wizShow();return}
+ if(w==='sex'){wz.sex=b.dataset.v;wizShow();setTimeout(()=>{wz.i++;wizShow()},180);return}
+ if(w==='cls'){wz.cls=b.dataset.v;wizShow();setTimeout(()=>{wz.i++;wizShow()},180);return}
+ if(w==='st'){wz.st[b.dataset.id]=b.dataset.v==='null'?null:+b.dataset.v;wizShow();return}
+ if(w==='done')wizDone()});
+function wizDone(){
+ S=blank();const P=S.profile;P.name=wz.name||'Герой';P.sex=wz.sex||'f';P.cls=wz.cls||'Целитель';P.fam=wz.fam||'Луна';
+ for(const s of S.stats){const v=wz.st[s.id];if(v===null)s.arch=1;else s.lv0=v||0}
+ const live=new Set(liveStats().map(s=>s.id));S.habits=S.habits.filter(h=>!h.stat||live.has(h.stat));
+ if(!S.habits.length)S.habits.push({id:uid(),g:'Дела',t:'Первое дело',e:'⭐',type:'free',stat:[...live][0]||'',xp:10,m:5});
+ if(P.sex==='m'){S.fx=S.fx.filter(f=>f.id!=='pms'&&f.id!=='period');const sl=S.fx.find(f=>f.id==='sleep');if(sl)sl.t='😴 Выспался'}
+ S.onb=1;save();$('welcome').hidden=true;renderAll();go('me');setTimeout(()=>coach(CORE),350)}
 
-function renderAll(skipSet){applyMods();renderMe();renderDay();renderQuests();renderShop();renderBody();if(!document.querySelector('[data-tab="cal"]').hidden)renderCal();if(!skipSet&&!document.querySelector('[data-tab="set"]').hidden)renderSet()}
+// ===== обучение: подсветка места + «нажми сюда» =====
+const UNL={shop:2,cal:3,quests:4,body:5};
+const TABN={day:'Сегодня',cal:'Календарь',quests:'Квесты',shop:'Награды',body:'Тело'};
+const tabStep=t=>({unl:t,t:null,sel:`#tabs [data-go="${t}"]`,act:'tap',h:'🔓 Новый раздел: '+TABN[t],p:'Нажми на него.'});
+const CORE=[
+ {t:'me',sel:'.hero .portrait',h:()=>'Это '+S.profile.name,p:'Твой персонаж. Растёт, когда ты делаешь дела в жизни.'},
+ {t:'me',sel:'#stats',h:'Навыки',p:'Каждое дело качает свой навык. У навыка свой уровень.'},
+ {t:'me',sel:['#pNext','.who .xpbar'],h:'Опыт и уровень',p:'Все дела вместе растят общий уровень. С уровнями открываются новые разделы.'},
+ {t:'me',sel:'.portrait .mana',h:'✦ Мана',p:'Силы на день. Дела тратят ману, сон и хорошее настроение — добавляют.'},
+ {t:'me',sel:'#fxBtn',h:'Эффекты дня',p:()=>G('Выспалась','Выспался')+' или болеешь — отметь тут, и мана изменится.'},
+ {t:'me',sel:'#feelB',act:'tap',h:'Настроение',p:'Как ты сейчас? Нажми смайлик.'},
+ tabStep('day'),
+ {t:'day',sel:()=>document.querySelector('#habits .plus,#habits .chk'),act:'tap',h:'Отметь дело',p:'Нажми «+» у любого дела — получишь опыт и монеты.'},
+ {t:'day',sel:()=>$('dMana').closest('.card'),h:'Мана дня',p:'Здесь видно, сколько сил осталось. Перебор не запрещён — просто береги себя.'},
+ {t:null,sel:'#gear',h:'Настройки',p:()=>'Тут меняется всё: дела, навыки, награды. Следующий раздел откроется на уровне '+Math.min(...Object.values(UNL))+'.'}];
+const TOURS={
+ shop:[tabStep('shop'),{t:'shop',sel:'#hCoins',h:'Монеты',p:'Капают за каждое дело.'},{t:'shop',sel:'#shop',h:'Лавка наград',p:'Покупай себе награды за монеты. Свои добавляются ниже.'}],
+ cal:[tabStep('cal'),{t:'cal',sel:'#cBody',h:'Календарь',p:'Тап по пустому месту — новое событие. Подержи событие — перетащить. Свайп — другая неделя.'}],
+ quests:[tabStep('quests'),{t:'quests',sel:'#goals',h:'Квесты',p:'Большая цель по шагам. Закрытый квест станет ачивкой.'}],
+ body:[tabStep('body'),{t:'body',sel:()=>$('wK').closest('.card'),h:'Тело',p:'Записывай вес — увидишь график. В режиме показа раздел спрятан.'}]};
+let CM=null,cmQ=[];
+const cmTxt=v=>typeof v==='function'?v():v;
+function cmEls(st){const s=typeof st.sel==='function'?st.sel():st.sel;return (Array.isArray(s)?s:[s]).map(x=>typeof x==='string'?document.querySelector(x):x).filter(Boolean)}
+function coach(steps){if(CM){cmQ.push(steps);return}CM={steps,i:0};cmShow()}
+function cmShow(){const st=CM.steps[CM.i];
+ if(st.unl&&!S.unl.includes(st.unl)){S.unl.push(st.unl);save();applyMods()}
+ if(st.t)go(st.t);
+ const els=cmEls(st);if(!els.length){cmNext();return}
+ els[0].scrollIntoView({block:'center',behavior:'instant'});
+ $('cmT').textContent=cmTxt(st.h);$('cmP').textContent=cmTxt(st.p);$('cmN').textContent=CM.steps.length>1?(CM.i+1)+'/'+CM.steps.length:'';
+ const last=CM.i===CM.steps.length-1;$('cmNext').hidden=st.act==='tap';$('cmNext').textContent=last?'Поехали!':'Дальше';$('cmSkip').hidden=last;
+ $('cmH').classList.toggle('tap',st.act==='tap');$('cm').hidden=false;cmPos();if(!cmRaf)cmLoop()}
+function cmPos(){if(!CM)return;const els=cmEls(CM.steps[CM.i]);if(!els.length)return;let r={l:1e9,t:1e9,r:-1e9,b:-1e9};for(const e of els){const q=e.getBoundingClientRect();r.l=Math.min(r.l,q.left);r.t=Math.min(r.t,q.top);r.r=Math.max(r.r,q.right);r.b=Math.max(r.b,q.bottom)}
+ const p=6,h=$('cmH');h.style.left=(r.l-p)+'px';h.style.top=(r.t-p)+'px';h.style.width=(r.r-r.l+2*p)+'px';h.style.height=(r.b-r.t+2*p)+'px';
+ const B=$('cmB'),bh=B.offsetHeight,vh=innerHeight;let y=r.b+p+12;if(y+bh>vh-8)y=r.t-p-12-bh;if(y<8)y=Math.min(vh-bh-8,Math.max(8,r.b+p+12));B.style.top=y+'px'}
+let cmRaf=0;function cmLoop(){cmPos();cmRaf=CM?requestAnimationFrame(cmLoop):0}
+function cmNext(){if(!CM)return;if(CM.i>=CM.steps.length-1){cmEnd();return}CM.i++;cmShow()}
+function cmEnd(){const was=CM;CM=null;$('cm').hidden=true;if(was&&was.steps===CORE&&S.onb<2){S.onb=2;save();applyMods();toast('Готово! Дальше — сама жизнь 🐒');setTimeout(checkUnl,600)}if(cmQ.length)setTimeout(()=>coach(cmQ.shift()),300)}
+$('cmNext').onclick=cmNext;
+$('cmSkip').onclick=()=>{if(!CM)return;for(const st of CM.steps.slice(CM.i))if(st.unl&&!S.unl.includes(st.unl))S.unl.push(st.unl);save();cmEnd();applyMods()};
+// пока идёт обучение — нажимается только подсвеченное
+const cmBlock=e=>{if(!CM||e.target.closest('#cmB,#lvup,#toast'))return;const st=CM.steps[CM.i];if(st.act==='tap'&&cmEls(st).some(el=>el.contains(e.target))){if(e.type==='click')setTimeout(cmNext,450);return}e.preventDefault();e.stopPropagation()};
+['click','pointerdown','touchstart'].forEach(t=>document.addEventListener(t,cmBlock,{capture:true,passive:false}));
+// разделы по уровням
+const cmQd=new Set();
+function checkUnl(){if(!S||S.onb<2)return;const lv=charLv();for(const t of Object.keys(UNL))if(lv>=UNL[t]&&!S.unl.includes(t)&&S.mods[t]!==0&&!cmQd.has(t)){cmQd.add(t);coach(TOURS[t])}}
+$('sTour').onclick=()=>{coach(CORE)};
+
+
+function renderAll(skipSet){applyMods();applyGender();renderMe();renderDay();renderQuests();renderShop();renderBody();if(!document.querySelector('[data-tab="cal"]').hidden)renderCal();if(!skipSet&&!document.querySelector('[data-tab="set"]').hidden)renderSet()}
 
 // ===== запуск =====
 (async()=>{
@@ -1147,7 +1233,7 @@ function renderAll(skipSet){applyMods();renderMe();renderDay();renderQuests();re
  // превью: если в файл вшита более новая версия персонажа (pv), она заменяет старую сохранённую
  try{const pre=document.getElementById('preset');if(pre){const pt=pre.textContent,po=JSON.parse(pt);let so=null;try{so=raw?JSON.parse(raw):null}catch(e){}if(!raw||(po.pv&&(!so||(so.pv||0)<po.pv)))raw=pt}}catch(e){}
  try{if(raw){const o=JSON.parse(raw);if(valid(o))S=fill(o)}}catch(e){}
- if(S){save();renderAll();applyShow();go(location.hash.slice(1))}else{S=blank();renderAll();$('welcome').hidden=false}
+ if(S&&S.onb>0){save();renderAll();applyShow();go(location.hash.slice(1));if(S.onb<2)setTimeout(()=>coach(CORE),500);else setTimeout(checkUnl,800)}else{S=blank();renderAll();wizOpen()}
  bkCheck();
 })();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});

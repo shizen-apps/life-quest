@@ -1,10 +1,26 @@
-// Офлайн: сначала сеть, если нет сети — сохранённая копия
-const C='lifequest-v14';
-const FILES=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png'];
+// Код обновляется из сети. Иллюстрации берутся из кэша текущей сборки.
+const C='lifequest-v24';
+const HERO_ART=['elf-village','elf-woman-starter','elf-man-starter','observatory-dawn','aasimar','aasimar-woman','lantern-canal','tiefling','tiefling-woman'];
+const FILES=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png','game-intro.css','themes.css','hero-art.js','hero-art.css',...HERO_ART.map(name=>'assets/'+name+'.webp')];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   const u=new URL(e.request.url);if(u.origin!==location.origin)return;
-  e.respondWith(fetch(e.request).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('index.html'))));
+  e.respondWith((async()=>{
+    const cache=await caches.open(C);
+    if(u.pathname.includes('/assets/')&&u.pathname.endsWith('.webp')){
+      const artwork=await cache.match(e.request);
+      if(artwork)return artwork;
+    }
+    try{
+      const response=await fetch(e.request);
+      if(response.ok)e.waitUntil(cache.put(e.request,response.clone()));
+      return response;
+    }catch{
+      const saved=await cache.match(e.request);
+      if(saved)return saved;
+      return e.request.mode==='navigate'?(await cache.match('index.html'))||Response.error():Response.error();
+    }
+  })());
 });

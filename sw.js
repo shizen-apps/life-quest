@@ -1,5 +1,5 @@
 // Код обновляется из сети. Иллюстрации берутся из кэша текущей сборки.
-const C='lifequest-v24';
+const C='lifequest-v25';
 const HERO_ART=['elf-village','elf-woman-starter','elf-man-starter','observatory-dawn','aasimar','aasimar-woman','lantern-canal','tiefling','tiefling-woman'];
 const FILES=['./','index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png','game-intro.css','themes.css','hero-art.js','hero-art.css',...HERO_ART.map(name=>'assets/'+name+'.webp')];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});

@@ -1027,20 +1027,27 @@ const shownHabits=()=>CM?.steps===CORE?[DEMO_HABIT,...S.habits]:S.habits;
 const habitGroup=h=>statById(h.stat)?.n||'Без навыка';
 const taskGroup=h=>h.group??PRESETS.find(p=>p.id===h.id)?.description??'';
 const stepper=(attributes,value,min,max,step)=>`<span class="number-stepper"><input type="number" ${attributes} min="${min}" ${max==null?'':'max="'+max+'"'} step="any" data-increment="${step}" value="${value}" required><span class="stepper-arrows"><button type="button" data-nudge="1" aria-label="Увеличить на ${step}">▴</button><button type="button" data-nudge="-1" aria-label="Уменьшить на ${step}">▾</button></span></span>`;
-const manaStepper=(attributes,value)=>stepper(attributes,value,0,30,5);
+const manaStepper=(attributes,value)=>stepper(attributes+' readonly',value,0,30,5);
 const manaChoice=value=>Math.round(limitReward(value)/5)*5;
 const usesLiters=h=>h.measure==='water'&&h.unit==='мл';
 const displayUnit=h=>usesLiters(h)?'л':h.unit;
 const displayAmount=(h,value)=>value==null?'':usesLiters(h)?value/1000:value;
 const storedAmount=(h,value)=>usesLiters(h)?Math.round(Number(value)*1000):Number(value);
-document.addEventListener('click',event=>{
- const button=event.target.closest('[data-nudge]');if(!button)return;
- const input=button.closest('.number-stepper').querySelector('input');
- if(input.disabled||input.readOnly)return;
- const newValue=Number(input.value)+Number(button.dataset.nudge)*Number(input.dataset.increment);
+function nudgeNumber(input,direction){
+ if(input.disabled)return;
+ const newValue=Number(input.value)+direction*Number(input.dataset.increment);
  input.value=Math.max(Number(input.min),Math.min(input.max===''?Infinity:Number(input.max),newValue));
  input.dispatchEvent(new Event('input',{bubbles:true}));
  input.dispatchEvent(new Event('change',{bubbles:true}));
+}
+document.addEventListener('click',event=>{
+ const button=event.target.closest('[data-nudge]');if(!button)return;
+ nudgeNumber(button.closest('.number-stepper').querySelector('input'),Number(button.dataset.nudge));
+});
+document.addEventListener('keydown',event=>{
+ if(!event.target.matches('input[data-increment]')||!['ArrowUp','ArrowDown'].includes(event.key))return;
+ event.preventDefault();
+ nudgeNumber(event.target,event.key==='ArrowUp'?1:-1);
 });
 const PRESETS=[
  {id:'steps',t:'Норма шагов',stat:'str',type:'count',measure:'steps',unit:'шагов',target:8000,hint:'Запиши шаги за день',xp:20,m:20,fields:'<label>Шагов в день'+stepper('name="steps-target"',8000,1,null,1000)+'</label>'},

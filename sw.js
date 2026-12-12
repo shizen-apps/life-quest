@@ -1,7 +1,7 @@
 // Код обновляется из сети. Иллюстрации берутся из кэша текущей сборки.
-const C='lifequest-v36';
+const C='lifequest-v37';
 const HERO_ART=['elf-village','elf-woman-starter','elf-man-starter','observatory-dawn','aasimar','aasimar-woman','lantern-canal','tiefling','tiefling-woman'];
-const FILES=['./','index.html','manifest.webmanifest','icon.svg?v=36','icon-192.png?v=36','icon-512.png?v=36','apple-touch-icon.png?v=36','game-intro.css','themes.css','hero-art.js','hero-art.css',...HERO_ART.map(name=>'assets/'+name+'.webp')];
+const FILES=['./','index.html','manifest.webmanifest','icon.svg?v=37','icon-192.png?v=37','icon-512.png?v=37','apple-touch-icon.png?v=37','game-intro.css','themes.css','hero-art.js','hero-art.css',...HERO_ART.map(name=>'assets/'+name+'.webp')];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&/^lifequest-v\d+$/.test(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{

@@ -433,3 +433,7 @@ body[data-theme] .habit .step-controls button{width:40px;height:40px}
 .stepper-arrows button{width:44px;min-height:24px;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--ink);cursor:pointer}
 .number-stepper:has(input:disabled) .stepper-arrows{display:none}
 .task-group-title{margin:10px 0 5px;color:var(--mute);font-size:.9rem}
+body[data-theme=observatory] .cmb{color:var(--ink);background:linear-gradient(140deg,var(--panel),var(--panel2));border-color:color-mix(in srgb,var(--metal) 55%,var(--line));box-shadow:0 10px 38px #20374742,inset 0 1px white}
+body[data-theme=observatory] .cmh{border-color:var(--metal)}
+#cmGuide{display:flex;align-items:center;gap:6px;color:var(--gold);font:700 13px Georgia,serif}
+#cmGuide svg{width:16px;height:16px}

@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Иза">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=36">
-<link rel="icon" href="icon.svg?v=36" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=37">
+<link rel="icon" href="icon.svg?v=37" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>
@@ -325,7 +325,7 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
 <main class="wrap">
 <section data-tab="me"><div class="bkbar" id="bkBar" hidden><span id="bkT">💾 Сохрани копию</span><button class="btn small" id="bkGo">Сохранить</button><button class="x" id="bkLater" aria-label="Напомнить завтра">позже</button></div>
   <div class="hero">
-    <div class="portrait"><svg viewBox="0 0 300 340" id="pic" role="img" aria-label="Персонаж"></svg><div id="heroPortrait" class="lq-art" role="img" hidden></div>
+    <div class="portrait"><svg viewBox="0 0 300 340" id="pic" role="img" aria-label="Персонаж" hidden></svg><div id="heroPortrait" class="lq-art" role="img" hidden></div>
       <button class="portrait-familiar" id="portraitFamiliar" type="button" hidden><svg viewBox="0 266 104 65" aria-hidden="true"></svg></button>
       <div class="neros" id="neroSay" hidden role="status"></div>
       <div class="portrait-hud">
@@ -478,7 +478,7 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
 
 <div class="over intro" id="welcome" role="dialog" aria-modal="true" aria-labelledby="introTitle" hidden><div class="card intro-panel" id="wiz"></div></div>
 
-<div id="cm" hidden><div class="cmh" id="cmH"></div><div class="cmb" id="cmB" role="dialog" aria-live="polite"><b id="cmT"></b><div id="cmP"></div><div class="row"><span class="note" id="cmN"></span><button class="x" id="cmSkip" style="margin-left:auto">пропустить</button><button class="btn small" id="cmNext">Дальше</button></div></div></div>
+<div id="cm" hidden><div class="cmh" id="cmH"></div><div class="cmb" id="cmB" role="dialog" aria-live="polite"><span id="cmGuide" hidden></span><b id="cmT"></b><div id="cmP"></div><div class="row"><span class="note" id="cmN"></span><button class="x" id="cmSkip" style="margin-left:auto">пропустить</button><button class="btn small" id="cmNext">Дальше</button></div></div></div>
 <dialog id="habitSetup" class="card setup-dialog" aria-labelledby="setupTitle"><form id="setupForm"></form></dialog>
 <div class="over" id="evEd" hidden><div class="card" id="evCard"></div></div>
 
@@ -637,6 +637,12 @@ function fill(o){
   if(replacement){
    o.heroNames[P.hero]=P.name;
    Object.assign(P,{hero:replacement.id,name:o.heroNames[replacement.id]||replacement.name,race:replacement.race,sex:replacement.sex});
+  }
+  if(o.onb>0&&!heroThemes.has(P.hero)){
+   const priorLevel=o.heroLevels[P.hero]||o.legacyHeroLevel||1;
+   o.heroLevels[guide.id]=Math.max(o.heroLevels[guide.id]||1,priorLevel);
+   delete o.legacyHeroLevel;
+   Object.assign(P,{hero:guide.id,name:P.name&&P.name!=='Герой'?P.name:guide.name,race:guide.race,sex:P.sex||guide.sex});
   }
  }
  for(const q of o.quests){q.steps=Array.isArray(q.steps)?q.steps:[];if(q.jar&&!Array.isArray(q.jar.items))q.jar.items=[]}
@@ -865,11 +871,11 @@ function drawPic(){
  const hero=heroById.get(S.profile.hero);
  const art=$('heroPortrait');
  art.hidden=!hero;
- $('pic').toggleAttribute('hidden',!!hero||!S.onb);
+ $('pic').toggleAttribute('hidden',!!hero||!S.onb||!personalEdition());
  const familiar=$('portraitFamiliar');
  familiar.hidden=!hero||!personalEdition();
  $('legacyWardrobe').hidden=!!hero||!personalEdition();
- const theme=heroThemes.get(S.profile.hero);
+ const theme=CM&&!personalEdition()?'observatory':heroThemes.get(S.profile.hero);
  if(theme)document.body.dataset.theme=theme;else delete document.body.dataset.theme;
  const navHero=document.querySelector('#tabs [data-go="me"] span');
  if(navHero.dataset.symbol!==(theme||'me')){navHero.dataset.symbol=theme||'me';navHero.innerHTML=gameIcon(theme||'me')}
@@ -885,7 +891,7 @@ function drawPic(){
    if(!familiarSvg.firstElementChild)familiarSvg.innerHTML=neroSVG();
   }
  }else{
-  const drawing=picSVG();$('pic').innerHTML=drawing;$('wardPic').innerHTML=drawing;
+  if(personalEdition()){const drawing=picSVG();$('pic').innerHTML=drawing;$('wardPic').innerHTML=drawing}
   if(art.dataset.hero){art.replaceChildren();delete art.dataset.hero}
  }
 }
@@ -2242,7 +2248,7 @@ let CM=null,cmQ=[];
 const cmTxt=v=>typeof v==='function'?v():v;
 function cmEls(st){const s=typeof st.sel==='function'?st.sel():st.sel;return (Array.isArray(s)?s:[s]).map(x=>typeof x==='string'?document.querySelector(x):x).filter(Boolean)}
 const SNAPK=['log','feel','bought','events','ach'];
-function coach(steps){if(CM){cmQ.push(steps);return}CM={steps,i:0,snap:JSON.stringify(SNAPK.map(k=>S[k]))};if(steps===CORE)renderDay();cmShow()}
+function coach(steps){if(CM){cmQ.push(steps);return}CM={steps,i:0,snap:JSON.stringify(SNAPK.map(k=>S[k]))};$('cmGuide').hidden=personalEdition();$('cmGuide').innerHTML=gameIcon('observatory')+' Астра';drawPic();if(steps===CORE)renderDay();cmShow()}
 function cmShow(){const st=CM.steps[CM.i];if(st.if&&!st.if()){cmNext();return}
  if(st.unl&&!S.unl.includes(st.unl)){S.unl.push(st.unl);save();applyMods()}
  if(st.t&&document.querySelector('[data-tab]:not([hidden])')?.dataset.tab!==st.t)go(st.t);
@@ -2268,7 +2274,7 @@ function cmPos(){if(!CM)return;const els=cmEls(CM.steps[CM.i]);if(!els.length)re
  const B=$('cmB'),bh=B.offsetHeight,vh=innerHeight;let y=r.b+p+12;if(y+bh>vh-8)y=r.t-p-12-bh;if(y<8)y=Math.min(vh-bh-8,Math.max(8,r.b+p+12));B.style.top=y+'px'}
 let cmRaf=0;function cmLoop(){cmPos();cmRaf=CM?requestAnimationFrame(cmLoop):0}
 function cmNext(){if(!CM)return;if(CM.i>=CM.steps.length-1){cmEnd();return}CM.i++;cmShow()}
-function cmEnd(){const was=CM;CM=null;$('cm').hidden=true;was?.bubbleMotion?.cancel();was?.haloMotion?.cancel();
+function cmEnd(){const was=CM;CM=null;$('cm').hidden=true;was?.bubbleMotion?.cancel();was?.haloMotion?.cancel();drawPic();
  if(was&&was.snap){const o=JSON.parse(was.snap);let ch=false;SNAPK.forEach((k,i)=>{if(JSON.stringify(S[k])!==JSON.stringify(o[i])){S[k]=o[i];ch=true}});if(ch){save();renderAll()}}
  if(was&&was.steps===CORE){renderMe();renderDay();if(S.onb<2){S.onb=2;save();applyMods();go('day');openHabitSetup();setTimeout(checkUnl,600)}}if(cmQ.length)setTimeout(()=>coach(cmQ.shift()),300)}
 $('cmNext').onclick=cmNext;

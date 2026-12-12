@@ -422,3 +422,5 @@ body[data-theme=canal] .stat .skill-mark{color:color-mix(in srgb,var(--c) 52%,va
 .stat .bar{margin-bottom:8px}
 .stat .skill-echo{white-space:normal;flex-wrap:wrap;box-sizing:border-box}
 .stat .kids>span{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0;overflow-wrap:anywhere}
+body[data-theme] .habit .step-controls button{width:40px;height:40px}
+.step-controls .chk[aria-pressed=false] svg{opacity:.6}

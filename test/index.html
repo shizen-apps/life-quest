@@ -1146,6 +1146,19 @@ const measurementCost=(h,amount)=>{
  if(h.measure==='water')return amount>=h.target?5:0;
  return amount>=h.target?stepsReward(h):amount>=0.8*h.target?stepsReward(h)/2:0;
 };
+function saveMeasurement(h,amount,planned){
+ const date=planned?.date||today(),old=S.log.find(e=>e.h===h.id&&e.date===date&&e.amount!=null);
+ if(old?.ev&&planned&&old.ev!==planned.id){toast('Норма на эту дату уже записана в другом деле.');return}
+ const xp=measurementCost(h,amount),key=h.id+':'+date;
+ const savedLog=S.log;
+ S.log=S.log.filter(e=>e!==old);
+ const previous=S.habitEcho[key]||0;
+ const logged=add({h:h.id,ev:planned?.id||old?.ev,t:h.t,stat:h.stat,amount,date,xp,m:xp,dh:xp&&h.dh,echoCredit:Math.max(0,xp-previous)},true);
+ if(!logged){S.log=savedLog;return false}
+ const linked=S.events.find(e=>e.id===logged.ev);
+ if(linked){linked.done=true;linked.xp=linked.m=xp;if(!personalEdition())linked.creditedSkill=linked.stat||'';$('evEd').hidden=true}
+ S.habitEcho[key]=Math.max(previous,xp);save();renderAll();return true;
+}
 function openMeasurement(h,planned){
  measurementAbort?.abort();
  setupDialog.dataset.mode='measurement';
@@ -1154,25 +1167,13 @@ function openMeasurement(h,planned){
  setupForm.innerHTML='<button class="icon-btn setup-close" type="button" data-measure-close aria-label="Закрыть">'+gameIcon('close')+'</button><h2 id="setupTitle">'+esc(h.t)+'</h2>'+
   '<label class="editor-field">За день, '+esc(h.unit)+'<input type="number" name="amount" min="0" step="1" required value="'+(old?.amount??planned?.loggedAmount??'')+'"></label>'+
   (h.measure==='read'?'<p class="note">10 страниц — 10 маны, 20 страниц — 20 маны.</p>':'<div class="event-reward">'+measurementReward(h)+'</div>')+
-  (h.measure==='steps'?'<button class="btn ghost" type="submit" data-full-steps formnovalidate>Норма выполнена</button>':'')+
   '<button class="btn mint" type="submit">Записать</button>';
  measurementAbort=new AbortController();
  const options={signal:measurementAbort.signal};
  setupForm.querySelector('[data-measure-close]').addEventListener('click',closeSetupDialog,options);
  setupForm.addEventListener('submit',event=>{
   event.preventDefault();event.stopImmediatePropagation();
-  const amount=event.submitter?.hasAttribute('data-full-steps')?h.target:Number(setupForm.elements.amount.value),xp=measurementCost(h,amount),key=h.id+':'+date;
-  const savedLog=S.log;
-  S.log=S.log.filter(e=>!(e.h===h.id&&e.date===date&&e.amount!=null));
-  const previous=S.habitEcho[key]||0;
- const logged=add({h:h.id,ev:planned?.id||old?.ev,t:h.t,stat:h.stat,amount,date,xp,m:xp,dh:xp&&h.dh,echoCredit:Math.max(0,xp-previous)},true);
- if(!logged){
-   S.log=savedLog;
-   return;
-  }
-  const linked=S.events.find(e=>e.id===logged.ev);
-  if(linked){linked.done=true;linked.xp=linked.m=xp;if(!personalEdition())linked.creditedSkill=linked.stat||'';$('evEd').hidden=true}
-  S.habitEcho[key]=Math.max(previous,xp);save();renderAll();closeSetupDialog();
+  if(saveMeasurement(h,Number(setupForm.elements.amount.value),planned))closeSetupDialog();
  },{...options,capture:true});
  setupDialog.showModal();
 }
@@ -1245,7 +1246,14 @@ function renderDay(){
  for(const h of shownHabits()){const name=habitGroup(h);let g=groups.find(x=>x.g===name);if(!g)groups.push(g={g:name,items:[]});g.items.push(h)}
  $('habits').innerHTML=groups.map(g=>`<h3 style="margin:16px 0 8px;color:var(--mute)">${esc(g.g)}</h3><div class="group">${g.items.map(h=>{
   const tn=h===DEMO_HABIT?Number(!!CM.demoMarked):hCount(h,T,T),wn=hCount(h,M);let ctrl='',sub='',done=false;const reward=h.measure?measurementReward(h):gain(h.xp,h.m);
-  if(h.measure){const entry=S.log.find(e=>e.h===h.id&&e.date===T&&e.amount!=null);done=!!entry?.xp;ctrl='<button class="icon-btn" data-a="measure" data-h="'+esc(h.id)+'" aria-label="Записать '+esc(h.t)+'">'+gameIcon(entry?'check':'plus')+'</button>';sub=entry?entry.amount+' '+esc(h.unit)+(h.target?' / '+h.target:''):esc(h.hint)}
+  if(h.measure){
+   const entry=S.log.find(e=>e.h===h.id&&e.date===T&&e.amount!=null);
+   const steps=h.measure==='steps',full=steps&&entry?.amount>=h.target;
+   done=steps?full:!!entry?.xp;
+   ctrl=`<button type="button" class="icon-btn" data-a="measure" data-h="${esc(h.id)}" aria-label="${steps?'Ввести число шагов':'Записать '+esc(h.t)}">${gameIcon(steps||!entry?'plus':'check')}</button>`;
+   if(steps)ctrl=`<div class="cnt step-controls"><button type="button" class="chk" data-a="step-norm" data-h="${esc(h.id)}" aria-label="Норма шагов выполнена" aria-pressed="${full}">${gameIcon('check')}</button>${ctrl}</div>`;
+   sub=entry?entry.amount+' '+esc(h.unit)+(h.target?' / '+h.target:''):esc(h.hint);
+  }
   else if(h.calendar){done=false;ctrl='<button class="icon-btn" data-a="plan" data-h="'+esc(h.id)+'" aria-label="Запланировать '+esc(h.t)+'">'+gameIcon('cal')+'</button>';sub='Запланировать в календаре'}
   else if(h.type==='day'){done=tn>0;ctrl=`<button class="chk" data-a="tog" data-h="${esc(h.id)}" aria-pressed="${done}" aria-label="${esc(h.t)}">${done?gameIcon('check'):''}</button>`;sub=''}
   else if(h.type==='count'){const st=h.step||1,amt=tn*st;done=amt>=h.target;ctrl=`<div class="cnt"><button data-a="minus" data-h="${esc(h.id)}" aria-label="Минус">${gameIcon('minus')}</button><b>${amt}/${h.target}</b><button class="plus" data-a="plus" data-h="${esc(h.id)}" aria-label="Плюс ${st} ${esc(h.unit||'')}">${gameIcon('plus')}</button></div>`;sub=(h.unit?'норма '+h.target+' '+esc(h.unit)+' · за нажатие '+st+' '+esc(h.unit)+' ':'')}
@@ -1269,6 +1277,12 @@ $('habits').addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const h=shownHabits().find(x=>x.id===b.dataset.h);if(!h)return;const T=today(),a=b.dataset.a;
  if(a==='settings'){if(!CM)openHabitSettings(h);return}
  if(a==='measure'){openMeasurement(h);return}
+ if(a==='step-norm'){
+  const entry=S.log.find(x=>x.h===h.id&&x.date===T&&x.amount!=null);
+  if(entry?.amount>=h.target)remove(entry.id);
+  else saveMeasurement(h,h.target);
+  return;
+ }
  if(a==='plan'){openEv(null,{t:h.t,habit:h.id,stat:h.stat,xp:h.xp,m:h.m});return}
  const mine=S.log.filter(x=>x.h===h.id&&x.date===T);const E={h:h.id,t:h.t,stat:h.stat,xp:h.xp,m:h.m};
  if(h.dh&&h.type!=='count')E.dh=+h.dh;

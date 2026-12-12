@@ -726,6 +726,12 @@ function add(e,quiet){
  e.date=e.date||today();e.m=limitReward(e.m);e.xp=limitReward(e.xp);
  if(!personalEdition()&&!statById(e.stat))e.xp=0;
  if(!canSpendAction(e))return null;
+ const pending=!CM&&!e.ev&&e.h&&S.events.find(x=>x.fromLog&&!x.done&&x.habit===e.h&&x.date===e.date);
+ if(pending){
+  e.ev=pending.id;
+  e.echoCredit??=Math.max(0,e.xp-(pending.credited||0));
+  Object.assign(pending,{done:true,xp:e.xp,m:e.m,stat:e.stat,credited:Math.max(pending.credited||0,e.xp),creditedSkill:e.stat||''});
+ }
  if(e.dh){const T=today(),wk=monday(),dl=S.log.filter(x=>x.dh&&x.date===T).reduce((a,x)=>a+x.dh,0),wl=S.log.filter(x=>x.dh>0&&x.date>=wk).reduce((a,x)=>a+x.dh,0);
   e.dh=e.dh>0?Math.max(0,Math.min(e.dh,HPCAP.dayUp-Math.max(0,dl),HPCAP.weekUp-wl)):Math.min(0,Math.max(e.dh,HPCAP.dayDown-Math.min(0,dl)));e.dh=Math.round(e.dh*100)/100;if(!e.dh)delete e.dh}
  const lvB=charLv(),sB=e.stat?lvl(statPts(e.stat)).k:0;e.id=uid();e.ts=Date.now();e.date=e.date||today();e.xp=+e.xp||0;e.m=+e.m||0;e.coins=e.coins!=null?+e.coins:e.xp;S.log.push(e);let released=0;if(!CM){if(personalEdition())S.echoLifetime+=e.echoCredit??Math.max(0,e.xp);else released=settleSkillEcho(e.stat);save()}renderAll();
@@ -1122,7 +1128,7 @@ function openMeasurement(h,planned){
  const date=planned?.date||today(),old=S.log.find(e=>e.h===h.id&&e.date===date&&e.amount!=null);
  if(old?.ev&&planned&&old.ev!==planned.id){toast('Норма на эту дату уже записана в другом деле.');return}
  setupForm.innerHTML='<button class="icon-btn setup-close" type="button" data-measure-close aria-label="Закрыть">'+gameIcon('close')+'</button><h2 id="setupTitle">'+esc(h.t)+'</h2>'+
-  '<label class="editor-field">За день, '+esc(h.unit)+'<input type="number" name="amount" min="0" step="1" required value="'+(old?.amount??'')+'"></label>'+
+  '<label class="editor-field">За день, '+esc(h.unit)+'<input type="number" name="amount" min="0" step="1" required value="'+(old?.amount??planned?.loggedAmount??'')+'"></label>'+
   '<p class="note">'+(h.measure==='steps'?'100% нормы — 20 Эхо, от 80% — 10 Эхо.':h.measure==='water'?'За полную норму — 5 Эхо.':'За 10 страниц — 10 Эхо, за 20 — 20 Эхо. Повышенной награды после 20 страниц нет.')+'</p>'+
   '<button class="btn mint" type="submit">Записать</button>';
  measurementAbort=new AbortController();
@@ -1222,10 +1228,64 @@ function actionIdentity(entry){
  const habit=S.habits.find(h=>h.id===entry.h||h.id===entry.habit);
  return [habit?.id,eventKey(habit?.t||entry.calendarTitle||entry.t?.replace(/^📅 /,''))];
 }
+const logCalendarId=entry=>'logged:'+entry.id;
+function loggedCalendarItem(entry){
+ const habit=S.habits.find(h=>h.id===entry.h);
+ return {id:logCalendarId(entry),logId:entry.id,date:entry.date,t:entry.calendarTitle||habit?.t||entry.t,stat:entry.stat||'',
+  done:true,allDay:true,fromLog:true,start:'00:00',end:'00:00',m:entry.m||0,xp:entry.xp||0,habit:entry.h,q:entry.q,k:entry.k,
+  credited:entry.xp||0,creditedSkill:entry.stat||'',loggedAmount:entry.amount,loggedHealth:entry.dh};
+}
+function calendarItem(id){
+ const event=S.events.find(x=>x.id===id);
+ if(event)return event;
+ const log=S.log.find(entry=>entry.id&&!entry.ev&&logCalendarId(entry)===id);
+ return log?loggedCalendarItem(log):null;
+}
+function calendarDays(){
+ const days=new Map();
+ function addToDay(item){
+  if(!days.has(item.date))days.set(item.date,[]);
+  days.get(item.date).push(item);
+ }
+ for(const event of S.events)addToDay(event);
+ for(const entry of S.log){
+  if(entry.id&&entry.date&&!entry.ev)addToDay(loggedCalendarItem(entry));
+ }
+ return days;
+}
+function retainCalendarItem(item){
+ if(!item.logId)return item;
+ const {logId,...saved}=item;
+ const entry=S.log.find(e=>e.id===logId);
+ if(!entry)return null;
+ saved.id=uid();
+ entry.ev=saved.id;
+ S.events.push(saved);
+ return saved;
+}
+function moveCalendarLog(entry,date){
+ if(!entry||entry.date===date)return;
+ const h=entry.h&&S.habits.find(h=>h.id===entry.h);
+ if(h?.measure){
+  const key=h.id+':'+date;
+  S.habitEcho[key]=Math.max(S.habitEcho[key]||0,S.habitEcho[h.id+':'+entry.date]||0,entry.xp||0);
+ }
+ entry.date=date;
+}
+function saveCalendarMove(item,changes){
+ if(item.done&&item.date!==changes.date&&!canFinishEvent({...item,...changes}))return false;
+ const kept=retainCalendarItem(item);
+ if(!kept)return false;
+ Object.assign(kept,changes);
+ moveCalendarLog(S.log.find(e=>e.ev===kept.id),kept.date);
+ save();renderAll();
+ toast('Перенесено: '+kept.t+', '+ddmm(kept.date)+(kept.allDay?'':' '+kept.start));
+ return true;
+}
 function canSpendAction(action){
  const cost=limitReward(action.m);
  if(!cost)return true;
- const others=S.log.filter(entry=>entry.date===action.date&&(!action.ev||entry.ev!==action.ev));
+ const others=S.log.filter(entry=>entry.date===action.date&&entry.id!==action.logId&&(!action.ev||entry.ev!==action.ev));
  if(others.reduce((total,entry)=>total+(+entry.m||0),0)+cost>DAY_MANA_CAP){toast('Лимит на день — 200 маны.');return false}
  const [habit,title]=actionIdentity(action);
  if(cost===EVENT_CAP&&others.some(entry=>{
@@ -1239,15 +1299,16 @@ function canSpendAction(action){
  return true;
 }
 function canFinishEvent(x){
- if(x.date>today()){toast('Отметить дело можно в его день или позже.');return false}
+ if(x.date>today()){toast(x.done?'Выполненное дело можно перенести на сегодня или прошедшую дату.':'Отметить дело можно в его день или позже.');return false}
  const habit=S.habits.find(h=>h.id===x.habit);
- if(habit?.type==='day'&&S.log.some(entry=>entry.h===habit.id&&entry.date===x.date&&entry.ev!==x.id)){
+ if((habit?.type==='day'||habit?.measure)&&S.log.some(entry=>entry.h===habit.id&&entry.date===x.date&&entry.ev!==x.id&&entry.id!==x.logId)){
   toast('Это ежедневное дело уже отмечено.');return false;
  }
  return canSpendAction({...x,ev:x.id});
 }
 function evToggle(id){
- const x=S.events.find(v=>v.id===id);if(!x)return false;
+ const item=calendarItem(id);if(!item)return false;
+ const x=retainCalendarItem(item);if(!x)return false;
  if(x.done){
   x.done=false;
   S.log=S.log.filter(v=>v.ev!==x.id);
@@ -1259,7 +1320,7 @@ function evToggle(id){
  if(!canFinishEvent(x))return false;
  const xp=personalEdition()||statById(x.stat)?limitReward(x.xp):0,already=x.credited??0;
  x.done=true;x.credited=Math.max(already,xp);if(!personalEdition())x.creditedSkill=x.stat||'';
- add({ev:x.id,h:x.habit,q:x.q,k:x.k,t:'📅 '+x.t,calendarTitle:x.t,stat:x.stat||null,xp,m:limitReward(x.m),dh:x.stat==='hp'?(S.habits.find(h=>h.id===x.habit)?.dh??(x.q?0.2:undefined)):undefined,date:x.date,echoCredit:Math.max(0,xp-already)});
+ add({ev:x.id,h:x.habit,q:x.q,k:x.k,t:'📅 '+x.t,calendarTitle:x.t,stat:x.stat||null,xp,m:limitReward(x.m),dh:x.stat==='hp'?(x.loggedHealth??S.habits.find(h=>h.id===x.habit)?.dh??(x.q?0.2:undefined)):undefined,date:x.date,echoCredit:Math.max(0,xp-already)});
  return true;
 }
 function rewardOptions(value){
@@ -1280,28 +1341,28 @@ function renderCal(){
  if(!$('cBody'))return;if(calHold()){cRer=true;return}cRer=false;
  $('c3').setAttribute('aria-pressed',String(cMode==='three'));
  $('cW').setAttribute('aria-pressed',String(cMode==='week'));$('cM').setAttribute('aria-pressed',String(cMode==='month'));
- $('cZo').parentElement.hidden=cMode==='month';cMode==='month'?monthView():weekView();renderDayP();renderStatsTab();
+ $('cZo').parentElement.hidden=cMode==='month';const days=calendarDays();cMode==='month'?monthView(days):weekView(days);renderDayP(days);renderStatsTab();
 }
-function monthView(){
+function monthView(days){
  const r=D(cRef),first=iso(new Date(r.getFullYear(),r.getMonth(),1)),start=mondayOf(first),T=today();
  $('cTitle').textContent=MON[r.getMonth()][0].toUpperCase()+MON[r.getMonth()].slice(1)+' '+r.getFullYear();
  let h=['пн','вт','ср','чт','пт','сб','вс'].map(w=>`<div class="wd">${w}</div>`).join('');
  const sel=cDay,MAX=2,count=Math.ceil((dayDiff(start,first)+new Date(r.getFullYear(),r.getMonth()+1,0).getDate())/7)*7;
- const ln=x=>`<span class="ln${x.pin?' pn':''}${x.done?' done':''}" data-mt="${esc(x.id)}" style="--c:${esc(evColor(x))}">${x.pin?gameIcon('pin'):''}${esc(x.t)}</span>`;
- for(let i=0;i<count;i++){const d=addD(start,i),dt=D(d),ev=evSort(S.events.filter(x=>x.date===d)),show=ev.length>MAX?ev.slice(0,MAX-1):ev,fl=moodAvailable()?(S.feel[d]||[]):[];
+ const ln=x=>`<span class="ln${x.pin?' pn':''}${x.done?' done':''}" data-mt="${esc(x.id)}" style="--c:${esc(evColor(x))}">${x.done?gameIcon('check'):x.pin?gameIcon('pin'):''}${esc(x.t)}</span>`;
+ for(let i=0;i<count;i++){const d=addD(start,i),dt=D(d),ev=evSort(days.get(d)||[]),show=ev.slice(0,MAX),fl=moodAvailable()?(S.feel[d]||[]):[];
   h+=`<button aria-label="${dt.getDate()} ${MONG[dt.getMonth()]}" ${d===T?'aria-current="date"':''} class="mday${dt.getMonth()!==r.getMonth()?' out':''}${d===T?' td':''}${d===sel?' sel':''}" data-day="${d}" aria-pressed="${d===sel}"><b>${dt.getDate()}</b>${(()=>{const ld=dayLoad(d),mx=d===T?mana().max:100;return ld>mx?`<span class="mov">✦${ld}</span>`:''})()}${fl.length?`<span class="mf">${gameIcon(moodSymbols[fl.at(-1).v-1])}</span>`:''}${show.map(ln).join('')}${ev.length>show.length?`<span class="ln more">+${ev.length-show.length}</span>`:''}</button>`}
  $('cBody').innerHTML='<div class="month">'+h+'</div>';
  $('cHint').textContent='';
 }
-function weekView(){
+function weekView(days){
  const M=calendarStart(),span=calendarSpan(),T=today(),H=Hpx(),hh=(HE-HS)*H;
  const a=D(M),b=D(addD(M,span-1));$('cTitle').textContent=a.getDate()+' '+MONG[a.getMonth()]+' – '+b.getDate()+' '+MONG[b.getMonth()];
  let head='<div></div>',ad='<div class="adg">весь<br>день</div>',cols=`<div class="gut" style="height:${hh}px">${Array.from({length:HE-HS},(_,i)=>i?`<span style="top:${i*H}px">${HS+i}</span>`:'').join('')}</div>`;
  for(let i=0;i<span;i++){const d=addD(M,i),dt=D(d);
   const ld=dayLoad(d),mx=d===T?mana().max:100;
   head+=`<button class="wh${d===T?' td':''}" data-day="${d}" aria-pressed="${cDay===d}">${WDS[dt.getDay()]} ${dt.getDate()}${ld?`<small class="wm${ld>mx?' over':''}">✦${ld}</small>`:'<small class="wm">&nbsp;</small>'}</button>`;
-  ad+=`<div class="adc" data-adc="${d}">${evSort(S.events.filter(x=>x.date===d&&x.allDay)).map(x=>`<button class="adv${x.done?' done':''}" data-evo="${esc(x.id)}" style="--c:${esc(evColor(x))}">${x.pin?gameIcon('pin'):''}${esc(x.t)}</button>`).join('')}</div>`;
-  const evs=S.events.filter(x=>x.date===d&&!x.allDay);
+  ad+=`<div class="adc" data-adc="${d}">${evSort((days.get(d)||[]).filter(x=>x.allDay)).map(x=>`<button class="adv${x.done?' done':''}" data-evo="${esc(x.id)}" style="--c:${esc(evColor(x))}">${x.done?gameIcon('check'):x.pin?gameIcon('pin'):''}${esc(x.t)}</button>`).join('')}</div>`;
+  const evs=(days.get(d)||[]).filter(x=>!x.allDay);
   // пересекающиеся события встают рядом, короткие сверху
   const L=evs.map(x=>{const s=Math.max(HS*60,toMin(x.start));return{x,s,e:Math.min(HE*60,Math.max(s+15,toMin(x.end)))}}).sort((a,b)=>a.s-b.s||b.e-a.e);
   let cl=[],cend=-1;const place=c=>{const ln=[];for(const o of c){let k=ln.findIndex(v=>v<=o.s);if(k<0){k=ln.length;ln.push(0)}ln[k]=o.e;o.ln=k}for(const o of c)o.n=ln.length};
@@ -1370,10 +1431,12 @@ window.addEventListener('pointermove',e=>{
 });
 window.addEventListener('pointerup',()=>{if(!drag)return;const g=drag;g.done=true;clearTimeout(g.timer);setTimeout(()=>{if(drag===g)drag=null},0);
  if(!g.moved){if(g.touch&&g.armed){g.el.classList.remove('lift');if(cRer)renderCal();return}openEv(g.x.id);return}
- const x=g.x;if(g.ns!=null&&(g.ns!==g.s||g.ne!==g.e||g.nd!==x.date)){if(x.done&&x.date!==g.nd&&!canFinishEvent({...x,date:g.nd})){renderCal();return}x.start=fromMin(g.ns);x.end=fromMin(g.ne);if(!g.rz)x.date=g.nd;const l=S.log.find(v=>v.ev===x.id);if(l)l.date=x.date;save();renderAll();toast('Перенесено: '+x.t+', '+ddmm(x.date)+' '+x.start)}else renderCal()});
+ const x=g.x;
+ if(g.ns!=null&&(g.ns!==g.s||g.ne!==g.e||g.nd!==x.date)&&saveCalendarMove(x,{date:g.nd,start:fromMin(g.ns),end:fromMin(g.ne)}))return;
+ renderCal()});
 window.addEventListener('pointercancel',()=>{if(drag){clearTimeout(drag.timer);const a=drag.armed;drag.el.classList.remove('lift','drag');drag=null;if(a||cRer)renderCal()}});
 // события «весь день» сверху: тащи в сетку — получат время, в другой день сверху — сменят дату
-$('cBody').addEventListener('pointerdown',e=>{const el=e.target.closest('.adv,[data-mt]');if(!el||e.button>0)return;const x=S.events.find(v=>v.id===(el.dataset.evo||el.dataset.mt));if(!x)return;const touch=e.pointerType!=='mouse';const a=aDrag={x,el,touch,armed:!touch,timer:0,x0:e.clientX,y0:e.clientY,moved:false,g:null,over:null};
+$('cBody').addEventListener('pointerdown',e=>{const el=e.target.closest('.adv,[data-mt]');if(!el||e.button>0)return;const x=calendarItem(el.dataset.evo||el.dataset.mt);if(!x)return;const touch=e.pointerType!=='mouse';const a=aDrag={x,el,touch,armed:!touch,timer:0,x0:e.clientX,y0:e.clientY,moved:false,g:null,over:null};
  if(touch)a.timer=setTimeout(()=>{if(aDrag===a&&el.isConnected){a.armed=true;el.classList.add('lift');buzz()}},LONG)});
 function aOver(x,y){const g=aDrag.g;if(g)g.style.display='none';const u=document.elementFromPoint(x,y);if(g)g.style.display='';return u&&(u.closest('[data-col]')||u.closest('[data-adc]')||u.closest('[data-day]'))}
 const aMin=(o,y)=>{const r=o.getBoundingClientRect(),H=Hpx();return Math.max(HS*60,Math.min(HE*60-15,Math.round(((y-r.top)/H*60+HS*60)/15)*15))};
@@ -1385,10 +1448,12 @@ window.addEventListener('pointermove',e=>{if(!aDrag)return;const a=aDrag;if(!a.a
 window.addEventListener('pointerup',e=>{if(!aDrag)return;const a=aDrag;a.done=true;clearTimeout(a.timer);setTimeout(()=>{if(aDrag===a)aDrag=null},0);
  if(!a.moved){if(a.touch&&a.armed){a.el.classList.remove('lift');a.noclick=true}if(cRer)renderCal();return}
  if(a.g)a.g.remove();a.el.style.opacity='';if(a.over)a.over.classList.remove('drop');const o=aOver(e.clientX,e.clientY),x=a.x;if(!o){if(cRer)renderCal();return}
- const targetDate=o.dataset.col||o.dataset.adc||o.dataset.day;if(x.done&&targetDate!==x.date&&!canFinishEvent({...x,date:targetDate})){renderCal();return} if(o.dataset.col){const m=aMin(o,e.clientY);x.allDay=false;x.date=o.dataset.col;x.start=fromMin(m);x.end=fromMin(Math.min(HE*60,m+60))}
- else if(o.dataset.adc&&o.dataset.adc!==x.date)x.date=o.dataset.adc;
- else if(o.dataset.day&&o.dataset.day!==x.date)x.date=o.dataset.day;else{renderCal();return}
- const l=S.log.find(v=>v.ev===x.id);if(l)l.date=x.date;save();renderAll();toast('Перенесено: '+x.t+', '+ddmm(x.date)+(x.allDay?'':' '+x.start))});
+ const date=o.dataset.col||o.dataset.adc||o.dataset.day;
+ if(o.dataset.col){
+  const m=aMin(o,e.clientY);
+  if(saveCalendarMove(x,{date,allDay:false,start:fromMin(m),end:fromMin(Math.min(HE*60,m+60))}))return;
+ }else if(date&&date!==x.date&&saveCalendarMove(x,{date}))return;
+ renderCal()});
 window.addEventListener('pointercancel',()=>{if(aDrag){clearTimeout(aDrag.timer);if(aDrag.g)aDrag.g.remove();aDrag.el.style.opacity='';aDrag.el.classList.remove('lift');aDrag=null}if(cRer)renderCal()});
 // масштаб дня: − / ⤢ весь день на экран / +, ctrl+колесо
 let JH=44;try{JH=Math.max(10,Math.min(90,+localStorage.getItem('lq-calzoom')||44))}catch(e){}
@@ -1416,7 +1481,7 @@ function sugHTML(){
 let evT=0;
 function openEv(id,preset){
  evT=Date.now();
- const x=id?S.events.find(v=>v.id===id):null;evDraft=x?{...x}:Object.assign({id:'',t:'',date:today(),start:'10:00',end:'11:00',stat:'',xp:10,m:10,note:'',done:false,pin:false,allDay:false},preset||{});
+ const x=id?calendarItem(id):null;evDraft=x?{...x}:Object.assign({id:'',t:'',date:today(),start:'10:00',end:'11:00',stat:'',xp:10,m:10,note:'',done:false,pin:false,allDay:false},preset||{});
  const d=evDraft,fixedReward=!personalEdition()&&(d.done||d.creditedSkill!==undefined);
  $('evCard').innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${x?'Дело':'Новое дело'}</h2><button class="icon-btn" data-evx="1" aria-label="Закрыть">${gameIcon('close')}</button></div>
  <label class="note editor-field">Название<input type="text" id="eT" maxlength="80" value="${esc(d.t)}"></label>
@@ -1426,7 +1491,7 @@ function openEv(id,preset){
   <label><input type="checkbox" id="eAll"${d.allDay?' checked':''}>${gameIcon('clock')}<span>Весь день</span></label>
  </div>
  <div class="event-datetime">
-  <label class="note editor-field event-date">Дата<span class="date-input"><input type="date" id="eD" value="${esc(d.date)}"><span class="date-symbol">${gameIcon('cal')}</span></span></label>
+  <label class="note editor-field event-date">Дата<span class="date-input"><input type="date" id="eD" value="${esc(d.date)}"${d.done?' max="'+today()+'"':''}><span class="date-symbol">${gameIcon('cal')}</span></span></label>
   <label class="note editor-field" data-tm="1"${d.allDay?' hidden':''}>Начало<span class="date-input"><input type="time" id="eS" step="900" value="${esc(d.start)}"><span class="date-symbol">${gameIcon('clock')}</span></span></label>
   <label class="note editor-field" data-tm="1"${d.allDay?' hidden':''}>Конец<span class="date-input"><input type="time" id="eE" step="900" value="${esc(d.end)}"><span class="date-symbol">${gameIcon('clock')}</span></span></label>
  </div>
@@ -1456,17 +1521,20 @@ $('evEd').addEventListener('click',e=>{
  if(b.dataset.evs){
   const d=readEv();
   if(!d.t){$('eT').focus();return}
-  const current=S.events.find(v=>v.id===d.id);
-  if(current){
-   if(d.done&&(current.date!==d.date||current.m!==d.m||current.t!==d.t)&&!canFinishEvent(d))return;
-   const log=S.log.find(v=>v.ev===d.id);
+  const item=calendarItem(d.id);
+  if(item){
+   if(d.done&&(item.date!==d.date||item.m!==d.m||item.t!==d.t)&&!canFinishEvent(d))return;
+   const current=retainCalendarItem(item);if(!current)return;
+   const log=S.log.find(v=>v.ev===current.id);
    if(log){
     if(personalEdition())S.echoLifetime+=Math.max(0,d.xp-(current.credited??log.xp));
     d.credited=Math.max(current.credited??log.xp,d.xp);
-    Object.assign(log,{date:d.date,xp:d.xp,stat:d.stat||null,m:d.m,t:'📅 '+d.t,calendarTitle:d.t});
+    moveCalendarLog(log,d.date);
+    Object.assign(log,{xp:d.xp,stat:d.stat||null,m:d.m,t:d.t,calendarTitle:d.t});
     if(!personalEdition())settleSkillEcho(log.stat);
    }
-   Object.assign(current,d);
+   const {id,logId,...changes}=d;
+   Object.assign(current,changes);
   }else{
    const end=d.habit==='steady-work'?$('eRepeatEnd')?.value:'';
    if(end&&end<d.date){toast('Последняя дата должна быть не раньше первой смены.');return}
@@ -1477,21 +1545,17 @@ $('evEd').addEventListener('click',e=>{
   }
   save();$('evEd').hidden=true;cDay=d.date;cRef=d.date;renderAll();
  }
- if(b.dataset.evd){const x=S.events.find(v=>v.id===evDraft.id);if(x&&evToggle(x.id))$('evEd').hidden=true}
- if(b.dataset.evdel){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Точно удалить?';return}const id=evDraft.id;S.events=S.events.filter(v=>v.id!==id);S.log=S.log.filter(v=>v.ev!==id);save();$('evEd').hidden=true;renderAll()}
+ if(b.dataset.evd){if(evToggle(evDraft.id))$('evEd').hidden=true}
+ if(b.dataset.evdel){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Точно удалить?';return}const item=calendarItem(evDraft.id);if(!item)return;S.events=S.events.filter(v=>v.id!==item.id);S.log=S.log.filter(v=>v.ev!==item.id&&v.id!==item.logId);save();$('evEd').hidden=true;renderAll()}
 });
 // панель дня
-function renderDayP(){
+function renderDayP(days){
  const box=$('dayP');
  box.hidden=!cDay;
  if(!cDay)return;
  const d=cDay,dt=D(d),m=mana(d),moods=S.feel[d]||[],current=moods.at(-1);
- const rows=evSort(S.events.filter(x=>x.date===d)).map(x=>
-  '<li class="day-entry"><button class="icon-btn day-check" type="button" data-dp="toggle" data-id="'+esc(x.id)+'" aria-pressed="'+!!x.done+'" aria-label="'+(x.done?'Снять отметку: ':'Отметить: ')+esc(x.t)+'">'+(x.done?gameIcon('check'):'')+'</button><button class="day-event" type="button" data-dp="ev" data-id="'+esc(x.id)+'"><strong>'+esc(x.t)+'</strong><small>'+esc(x.allDay?'Весь день':x.start+'–'+x.end)+'</small></button><span class="day-reward">'+gain(x.xp,x.m)+'</span></li>');
- for(const entry of S.log.filter(e=>e.date===d&&!e.ev)){
-  const h=S.habits.find(item=>item.id===entry.h);
-  rows.push('<li class="day-entry"><span class="day-done">'+gameIcon('check')+'</span><span class="day-event"><strong>'+esc(h?.t||entry.t)+'</strong><small>Выполнено</small></span><span class="day-reward">'+gain(entry.xp,entry.m)+'</span></li>');
- }
+ const rows=evSort(days.get(d)||[]).map(x=>
+  '<li class="day-entry"><button class="icon-btn day-check" type="button" data-dp="toggle" data-id="'+esc(x.id)+'" aria-pressed="'+!!x.done+'" aria-label="'+(x.done?'Снять отметку: ':'Отметить: ')+esc(x.t)+'">'+(x.done?gameIcon('check'):'')+'</button><button class="day-event" type="button" data-dp="ev" data-id="'+esc(x.id)+'"><strong>'+esc(x.t)+'</strong><small>'+esc(x.allDay?(x.done?'Выполнено · изменить':'Весь день'):x.start+'–'+x.end)+'</small></button><span class="day-reward">'+gain(x.xp,x.m)+'</span></li>');
  const history=moods.map(x=>'<li>'+gameIcon(moodSymbols[x.v-1])+'<b>'+FEELS[x.v-1][2]+'</b>'+(x.n?'<span class="priv">'+esc(x.n)+'</span>':'')+'</li>').join('');
  const moodEditor=moodAvailable()&&d<=today()?'<div class="feelb">'+FEELS.map(f=>'<button type="button" data-dp="feel" data-v="'+f[0]+'" aria-label="'+f[2]+'" aria-pressed="'+(current?.v===f[0])+'">'+gameIcon(moodSymbols[f[0]-1])+'</button>').join('')+'</div><input type="text" id="dpN" class="priv" maxlength="120" placeholder="Почему? (необязательно)">':'';
  box.innerHTML='<div class="day-heading"><h3>'+WDL[dt.getDay()]+', '+dt.getDate()+' '+MONG[dt.getMonth()]+'</h3><button class="icon-btn" data-dp="close" aria-label="Закрыть день">×</button></div>'+

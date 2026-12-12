@@ -391,6 +391,8 @@ body[data-theme] #hEcho .lq-icon{color:var(--gold)}
 .quick-task>p{margin:0}
 .quick-task-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px}
 .quick-task-footer .btn{margin-inline-start:auto;font-size:13px}
+body[data-theme] #cBody .month .mday .ln.done{opacity:1;color:var(--ink);text-decoration:none;background:color-mix(in srgb,var(--mint) 12%,var(--panel))}
+body[data-theme] #cBody .month .mday .ln.done svg{color:var(--mint);margin-inline-end:2px}
 @supports(appearance:base-select){
  .skill-picker select,.skill-picker select::picker(select){appearance:base-select}
  .skill-picker select::picker-icon{display:none}

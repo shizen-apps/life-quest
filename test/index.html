@@ -928,14 +928,17 @@ function renderMe(){
  $('str').innerHTML=S.traits.filter(x=>x.k==='s').map(x=>`<li>${tag(x)}</li>`).join('')||'<li class="note">Добавь в ⚙️ → Черты</li>';
  $('weak').innerHTML=S.traits.filter(x=>x.k==='w').map(x=>`<li>${tag(x)}</li>`).join('')||'<li class="note">—</li>';
  // авто-эффекты
- const fx=[];const tr=S.habits.find(h=>h.type==='week');
+ const fx=[];const tr=S.habits.find(h=>h.id==='train'&&h.type==='week');
  if(tr){const lw=S.log.filter(e=>e.h===tr.id&&e.date>=monday(-1)&&e.date<monday()).length,tw=S.log.filter(e=>e.h===tr.id&&e.date>=monday()).length;
   if(tw>=tr.target)fx.push(['b','💪 В форме: '+tw+' из '+tr.target]);else if(S.log.length&&dayDiff(S.created||today(),today())>=7&&lw<tr.target)fx.push(['d','🐌 Ржавые мышцы: на прошлой неделе '+lw+' из '+tr.target])}
- const wt=S.habits.find(h=>h.type==='count');if(wt&&S.log.filter(e=>e.h===wt.id&&e.date===today()).length>=wt.target)fx.push(['b','💧 Увлажнена']);
+ const wt=S.habits.find(h=>h.id==='water');
+ if(wt){const water=S.log.filter(e=>e.h===wt.id&&e.date===today());
+  if(wt.measure?water.some(e=>e.amount>=wt.target):water.length*(wt.step||1)>=wt.target)fx.push(['b','Норма воды выполнена','mana']);
+ }
  if(S.log.some(e=>e.pen&&e.date===today()))fx.push(['d','🍩 Сладкая лапка: сегодня было']);
- if(td.length>=5)fx.push(['b','🔥 Продуктивный день']);
+ if(td.length>=5)fx.push(['b','Продуктивный день','cha']);
  const on=S.fxDay.date===today()?S.fxDay.on:[];for(const id of on){const f=S.fx.find(x=>x.id===id);if(f)fx.push([f.v>0?'b':'d',f.t+' '+sg(f.v)+' ✦ маны'])}
- $('fx').innerHTML=fx.map(f=>`<span class="${f[0]}">${esc(f[1])}</span>`).join('');
+ $('fx').innerHTML=fx.map(([kind,label,icon])=>`<span class="${kind}">${icon?gameIcon(icon)+' ':''}${esc(label)}</span>`).join('');
  $('fxBtn').innerHTML=gameIcon('cha')+(on.length?' '+on.length+' эфф.':' Эффекты');
  renderMana();renderFeel();renderAch();drawPic();
 }
@@ -1022,15 +1025,21 @@ const habitGroup=h=>statById(h.stat)?.n||'Без навыка';
 const PRESETS=[
  {id:'steps',t:'Норма шагов',stat:'str',type:'count',measure:'steps',unit:'шагов',target:8000,hint:'Запиши шаги за день',xp:20,m:20,fields:'<label>Шагов в день<input name="steps-target" type="number" min="1" value="8000" required></label>'},
  {id:'train',t:'Тренировки',stat:'str',type:'week',target:3,xp:20,m:20,threads:true,icon:'str',fields:'<label>Раз в неделю<input name="train-target" type="number" min="1" value="3" required></label><label>Интенсивность<select name="train-effort"><option value="10">Лёгкая</option><option value="20" selected>Средняя</option><option value="30">Интенсивная</option></select></label>'},
- {id:'read',t:'Книга или аудиокнига',stat:'int',type:'count',measure:'read',unit:'стр.',hint:'10 страниц = 10 Эхо, 20 страниц = 20 Эхо',xp:20,m:20},
+ {id:'read',t:'Книга или аудиокнига',stat:'int',type:'week',target:3,measure:'read',unit:'стр.',hint:'Запиши прочитанные страницы',xp:20,m:20,fields:'<label>Раз в неделю<input name="read-target" type="number" min="1" max="7" value="3" required></label>'},
  {id:'study',t:'Обучение',stat:'int',type:'week',target:3,xp:20,m:20,threads:true,icon:'int',fields:'<label>Что изучаешь?<input name="study-title" type="text" maxlength="60" placeholder="Например: иностранный язык" required></label><label>Раз в неделю<input name="study-target" type="number" min="1" value="3" required></label><label>Усилие<select name="study-effort"><option value="10">Лёгкое</option><option value="20" selected>Среднее</option><option value="30">Интенсивное</option></select></label>'},
  {id:'perf-action',t:'Остановиться на «достаточно хорошо»',stat:'cha',type:'day',xp:5,m:5,icon:'cha',description:'Перфекционизм'},
  {id:'social-action',t:'Задать один вопрос в разговоре',stat:'cha',type:'day',xp:5,m:5,icon:'cha',description:'Неловкость в общении'},
  {id:'open-action',t:'Поделиться с близким тем, что важно',stat:'cha',type:'day',xp:10,m:10,icon:'cha',description:'Страх открываться'},
+ {id:'perf-draft',t:'Сделать черновик без правок',stat:'cha',type:'day',xp:5,m:5,icon:'cha',description:'Перфекционизм'},
+ {id:'perf-share',t:'Показать незавершённую работу тому, кому доверяешь',stat:'cha',type:'day',xp:10,m:10,icon:'cha',description:'Перфекционизм'},
+ {id:'social-hello',t:'Первым начать короткий разговор',stat:'cha',type:'day',xp:5,m:5,icon:'cha',description:'Неловкость в общении'},
+ {id:'social-opinion',t:'Высказать своё мнение в разговоре',stat:'cha',type:'day',xp:10,m:10,icon:'cha',description:'Неловкость в общении'},
+ {id:'open-feeling',t:'Назвать своё чувство в разговоре с близким',stat:'cha',type:'day',xp:5,m:5,icon:'cha',description:'Страх открываться'},
+ {id:'open-support',t:'Попросить близкого о поддержке',stat:'cha',type:'day',xp:10,m:10,icon:'cha',description:'Страх открываться'},
  {id:'water',t:'Вода',stat:'hp',type:'count',measure:'water',unit:'мл',target:2000,xp:5,m:5,dh:0.2,hint:'Запиши воду за день',fields:'<label>Единица<select name="water-unit"><option value="мл">Миллилитры</option><option value="стак.">Стаканы</option></select></label><label>Норма в день<input name="water-target" type="number" min="1" value="2000" required></label>'},
  {id:'food',t:'Сбалансированное питание',stat:'hp',type:'day',xp:10,m:10,dh:0.2,icon:'meal'},
  {id:'abstain',t:'Отказ от вредной привычки',stat:'hp',type:'day',xp:5,m:5,dh:0.2,icon:'hp',fields:'<label>От чего отказываешься?<input name="abstain-title" type="text" maxlength="40" required></label>'},
- {...STEADY_HABITS[0],onceWeek:true},
+ {...STEADY_HABITS[0],fields:'<label>Раз в неделю<input name="steady-clean-target" type="number" min="1" max="7" value="1" required></label>'},
  STEADY_HABITS[1]
 ];
 const SETUP_GROUPS=[['str','Сила'],['int','Интеллект'],['cha','Харизма'],['hp','Здоровье'],['steady','Устойчивость']];
@@ -1045,13 +1054,15 @@ function finishSetup(){
 }
 function openHabitSetup(){
  if(setupDialog.open)return;setupDialog.dataset.mode='setup';
+ const renderPreset=p=>{
+  const added=S.habits.some(h=>h.id===p.id);
+  return '<div class="setup-item"><label class="setup-option"><input type="checkbox" name="preset" value="'+p.id+'"'+(added?' checked disabled':'')+'><span>'+esc(p.t)+'</span></label>'+
+   (p.fields&&!added?'<fieldset class="setup-fields" disabled hidden>'+p.fields+'</fieldset>':'')+'</div>';
+ };
  setupForm.innerHTML='<button class="icon-btn setup-close" type="button" data-setup="skip" aria-label="Закрыть">'+gameIcon('close')+'</button><h2 id="setupTitle">Настроить свои дела?</h2><p class="note">Выбери, что уже есть в твоей жизни. Дела появятся во вкладке «Сегодня».</p>'+
  SETUP_GROUPS.map(([id,label])=>'<details class="setup-group" style="--skill-tone:'+esc(skillTone(statById(id)))+'"><summary>'+gameIcon(id)+' '+label+'</summary>'+
-  PRESETS.filter(p=>p.stat===id).map(p=>{
-   const added=S.habits.some(h=>h.id===p.id);
-   return '<div class="setup-item"><label class="setup-option"><input type="checkbox" name="preset" value="'+p.id+'"'+(added?' checked disabled':'')+'><span>'+esc(p.t)+(p.description?'<small>'+esc(p.description)+'</small>':'')+'</span></label>'+
-    (p.fields&&!added?'<fieldset class="setup-fields" disabled hidden>'+p.fields+'</fieldset>':'')+'</div>';
-  }).join('')+'</details>').join('')+
+  (id==='cha'?['Перфекционизм','Неловкость в общении','Страх открываться'].map(label=>'<details class="setup-subgroup"><summary>'+esc(label)+'</summary>'+
+   PRESETS.filter(p=>p.stat===id&&p.description===label).map(renderPreset).join('')+'</details>').join(''):PRESETS.filter(p=>p.stat===id).map(renderPreset).join(''))+'</details>').join('')+
  '<div class="setup-actions"><button class="btn mint" type="submit">Сохранить выбранное</button><button class="btn ghost" type="button" data-setup="skip">Пропустить</button><button class="btn ghost" type="button" data-setup="custom">'+gameIcon('plus')+' Своё дело</button></div>';
  setupDialog.showModal();
 }
@@ -1106,6 +1117,7 @@ function threadBalance(){
   const rule=rules.get(entry.h);
   if(!rule||!entry.date||entry.date>=until)continue;
   const h=rule.h,week=mondayOf(entry.date);
+  if(h.measure==='read'&&entry.amount<10)continue;
   if(h.started&&entry.date<h.started)continue;
   if(!h.threads&&week<S.threadExpansionWeek)continue;
   const key=h.id+':'+week;
@@ -1181,10 +1193,10 @@ function openHabitSettings(h){
  setupDialog.dataset.mode='habit';
  const selected=new Set();
  let month=today().slice(0,7)+'-01';
- const frequency=h.type==='count'?'day':h.type;
+ const frequency=h.measure==='read'?'week':h.type==='count'?'day':h.type;
  setupForm.innerHTML=`<button type="button" class="icon-btn setup-close" data-habit-close aria-label="Закрыть">${gameIcon('close')}</button>
  <h2 id="setupTitle">${esc(h.t)}</h2>
- ${h.measure?`<div class="event-reward">${measurementReward(h)}</div>${h.target?`<label>Норма в день, ${esc(h.unit)}<input name="norm" type="number" min="1" value="${h.target}" required></label>`:''}`:`<label>Мана за дело<input name="cost" type="number" min="0" max="30" value="${limitReward(h.m)}" required></label>
+ ${h.measure?`<div class="event-reward">${measurementReward(h)}</div>${h.measure==='read'?`<label id="habitFrequency">Раз в неделю<input name="frequency" type="number" min="1" max="7" value="${h.type==='week'?h.target:3}" required></label>`:h.target?`<label>Норма в день, ${esc(h.unit)}<input name="norm" type="number" min="1" value="${h.target}" required></label>`:''}`:`<label>Мана за дело<input name="cost" type="number" min="0" max="30" value="${limitReward(h.m)}" required></label>
  <label>Повторы<select name="repeat">${[['free','По необходимости'],['day','Каждый день'],['week','Несколько раз в неделю'],...(frequency==='cycle'?[['cycle','Текущий цикл']]:[])].map(([id,label])=>`<option value="${id}" ${id===frequency?'selected':''}>${label}</option>`).join('')}</select></label>
  <label id="habitFrequency">Раз в неделю<input name="frequency" type="number" min="1" max="99" value="${frequency==='week'?h.target:3}" required></label>`}
  <label id="habitDaily"><input name="daily" type="checkbox" ${h.calendarDaily?'checked':''}> Показывать каждый день в календаре</label>
@@ -1229,6 +1241,7 @@ function openHabitSettings(h){
    if(weekly){h.target=Number(fields.frequency.value);if(h.onceWeek&&h.target>1)delete h.onceWeek}
   }
   if(fields.norm)h.target=Number(fields.norm.value);
+  if(h.measure==='read'){h.type='week';h.target=Number(fields.frequency.value)}
   syncStepReward(h,S.events);
   const daily=repeat()==='day'&&fields.daily.checked;
   if(daily&&!h.calendarDaily)h.calendarDaily=today();
@@ -1252,7 +1265,11 @@ function renderDay(){
    done=steps?full:!!entry?.xp;
    ctrl=`<button type="button" class="icon-btn" data-a="measure" data-h="${esc(h.id)}" aria-label="${steps?'Ввести число шагов':'Записать '+esc(h.t)}">${gameIcon(steps||!entry?'plus':'check')}</button>`;
    if(steps)ctrl=`<div class="cnt step-controls"><button type="button" class="chk" data-a="step-norm" data-h="${esc(h.id)}" aria-label="Норма шагов выполнена" aria-pressed="${full}">${gameIcon('check')}</button>${ctrl}</div>`;
-   sub=entry?entry.amount+' '+esc(h.unit)+(h.target?' / '+h.target:''):esc(h.hint);
+   if(h.measure==='water'&&h.unit==='стакан'){
+    const count=entry?.amount||0;
+    ctrl=`<div class="cnt"><button type="button" data-a="water-minus" data-h="${esc(h.id)}" aria-label="Убрать стакан" ${count?'':'disabled'}>${gameIcon('minus')}</button><b>${count}/${h.target}</b><button type="button" class="plus" data-a="water-plus" data-h="${esc(h.id)}" aria-label="Добавить стакан" ${count>=h.target?'disabled':''}>${gameIcon('plus')}</button></div>`;
+   }
+   sub=h.measure==='read'&&h.type==='week'?S.log.filter(x=>x.h===h.id&&x.date>=M&&x.date<=T&&x.amount>=10).length+' из '+h.target+' на неделе'+(entry?' · сегодня '+entry.amount+' стр.':''):entry?entry.amount+' '+esc(h.unit)+(h.target?' / '+h.target:''):esc(h.hint);
   }
   else if(h.calendar){done=false;ctrl='<button class="icon-btn" data-a="plan" data-h="'+esc(h.id)+'" aria-label="Запланировать '+esc(h.t)+'">'+gameIcon('cal')+'</button>';sub='Запланировать в календаре'}
   else if(h.type==='day'){done=tn>0;ctrl=`<button class="chk" data-a="tog" data-h="${esc(h.id)}" aria-pressed="${done}" aria-label="${esc(h.t)}">${done?gameIcon('check'):''}</button>`;sub=''}
@@ -1277,6 +1294,11 @@ $('habits').addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const h=shownHabits().find(x=>x.id===b.dataset.h);if(!h)return;const T=today(),a=b.dataset.a;
  if(a==='settings'){if(!CM)openHabitSettings(h);return}
  if(a==='measure'){openMeasurement(h);return}
+ if(a==='water-plus'||a==='water-minus'){
+  const count=S.log.find(x=>x.h===h.id&&x.date===T&&x.amount!=null)?.amount||0;
+  saveMeasurement(h,Math.max(0,Math.min(h.target,count+(a==='water-plus'?1:-1))));
+  return;
+ }
  if(a==='step-norm'){
   const entry=S.log.find(x=>x.h===h.id&&x.date===T&&x.amount!=null);
   if(entry?.amount>=h.target)remove(entry.id);

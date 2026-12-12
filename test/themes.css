@@ -424,3 +424,5 @@ body[data-theme=canal] .stat .skill-mark{color:color-mix(in srgb,var(--c) 52%,va
 .stat .kids>span{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0;overflow-wrap:anywhere}
 body[data-theme] .habit .step-controls button{width:40px;height:40px}
 .step-controls .chk[aria-pressed=false] svg{opacity:.6}
+.setup-subgroup{margin-block:8px;padding:6px 9px;border-inline-start:2px solid var(--line)}
+.setup-subgroup summary{color:var(--mute)}

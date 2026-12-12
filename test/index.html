@@ -1193,29 +1193,34 @@ function openHabitSettings(h){
  setupDialog.dataset.mode='habit';
  const selected=new Set();
  let month=today().slice(0,7)+'-01';
+ const work=h.id==='steady-work',schedule=h.workSchedule;
  const frequency=h.measure==='read'?'week':h.type==='count'?'day':h.type;
  setupForm.innerHTML=`<button type="button" class="icon-btn setup-close" data-habit-close aria-label="Закрыть">${gameIcon('close')}</button>
  <h2 id="setupTitle">${esc(h.t)}</h2>
  ${h.measure?`<div class="event-reward">${measurementReward(h)}</div>${h.measure==='read'?`<label id="habitFrequency">Раз в неделю<input name="frequency" type="number" min="1" max="7" value="${h.type==='week'?h.target:3}" required></label>`:h.target?`<label>Норма в день, ${esc(h.unit)}<input name="norm" type="number" min="1" value="${h.target}" required></label>`:''}`:`<label>Мана за дело<input name="cost" type="number" min="0" max="30" value="${limitReward(h.m)}" required></label>
- <label>Повторы<select name="repeat">${[['free','По необходимости'],['day','Каждый день'],['week','Несколько раз в неделю'],...(frequency==='cycle'?[['cycle','Текущий цикл']]:[])].map(([id,label])=>`<option value="${id}" ${id===frequency?'selected':''}>${label}</option>`).join('')}</select></label>
- <label id="habitFrequency">Раз в неделю<input name="frequency" type="number" min="1" max="99" value="${frequency==='week'?h.target:3}" required></label>`}
+ ${work?`<label>График<select name="workMode">${[['manual','Свои даты'],['weekdays','Пятидневка'],['rotation','Два через два']].map(([id,label])=>`<option value="${id}" ${id===(schedule?.mode||'manual')?'selected':''}>${label}</option>`).join('')}</select></label>
+ <label id="workAnchor">Первый рабочий день цикла<input name="anchor" type="date" value="${esc(schedule?.anchor||today())}" required></label>`:`<label>Повторы<select name="repeat">${[['free','По необходимости'],['day','Каждый день'],['week','Несколько раз в неделю'],...(frequency==='cycle'?[['cycle','Текущий цикл']]:[])].map(([id,label])=>`<option value="${id}" ${id===frequency?'selected':''}>${label}</option>`).join('')}</select></label>
+ <label id="habitFrequency">Раз в неделю<input name="frequency" type="number" min="1" max="99" value="${frequency==='week'?h.target:3}" required></label>`}`}
  <label id="habitDaily"><input name="daily" type="checkbox" ${h.calendarDaily?'checked':''}> Показывать каждый день в календаре</label>
  <section id="habitPlan"><p class="note">Отметь нужные дни в календаре и выбери общее время.</p>
- <div class="calendar-nav"><button type="button" class="icon-btn" data-habit-month="-1" aria-label="Предыдущий месяц">‹</button><b id="habitMonth"></b><button type="button" class="icon-btn" data-habit-month="1" aria-label="Следующий месяц">›</button></div>
+ <div class="calendar-nav" id="habitMiniNav"><button type="button" class="icon-btn" data-habit-month="-1" aria-label="Предыдущий месяц">‹</button><b id="habitMonth"></b><button type="button" class="icon-btn" data-habit-month="1" aria-label="Следующий месяц">›</button></div>
  <div class="month habit-mini" id="habitDates"></div>
- <label><input type="checkbox" name="allDay" checked> Весь день</label>
- <div class="g2" id="habitTimes"><label>С<input name="start" type="time" required value="10:00"></label><label>До<input name="end" type="time" required value="11:00"></label></div></section>
+ <label id="habitAllDay"><input type="checkbox" name="allDay" ${work?'':'checked'}> Весь день</label>
+ <div class="g2" id="habitTimes"><label>С<input name="start" type="time" required value="${esc(schedule?.start||(work?'09:00':'10:00'))}"></label><label>До<input name="end" type="time" required value="${esc(schedule?.end||(work?'18:00':'11:00'))}"></label></div></section>
  <button class="btn mint" type="submit">Сохранить</button>`;
  measurementAbort=new AbortController();
  const options={signal:measurementAbort.signal},fields=setupForm.elements;
  const repeat=()=>fields.repeat?.value||frequency;
  function refresh(){
   const weekly=repeat()==='week',date=D(month),first=mondayOf(month);
+  const chooseDates=work?fields.workMode.value==='manual':weekly;
   $('habitDaily').hidden=repeat()!=='day';
   if(fields.frequency){$('habitFrequency').hidden=!weekly;fields.frequency.disabled=!weekly}
-  $('habitPlan').hidden=!weekly;
+  $('habitPlan').hidden=!weekly&&!work;
+  $('habitPlan').querySelector('p').hidden=$('habitMiniNav').hidden=$('habitDates').hidden=!chooseDates;
+  if(work){fields.anchor.disabled=fields.workMode.value!=='rotation';$('workAnchor').hidden=fields.anchor.disabled;$('habitAllDay').hidden=!chooseDates;if(!chooseDates)fields.allDay.checked=false}
   $('habitTimes').hidden=fields.allDay.checked;
-  fields.start.disabled=fields.end.disabled=!weekly||fields.allDay.checked;
+  fields.start.disabled=fields.end.disabled=(!weekly&&!work)||fields.allDay.checked;
   $('habitMonth').textContent=MON[date.getMonth()]+' '+date.getFullYear();
   $('habitDates').innerHTML=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(day=>'<span>'+day+'</span>').join('')+
    Array.from({length:42},(_,i)=>{
@@ -1234,7 +1239,7 @@ function openHabitSettings(h){
  setupForm.addEventListener('submit',event=>{
   event.preventDefault();event.stopImmediatePropagation();
   const weekly=repeat()==='week',allDay=fields.allDay.checked,start=allDay?'00:00':fields.start.value,end=allDay?'00:00':fields.end.value;
-  if(weekly&&selected.size&&!allDay&&toMin(end)<=toMin(start)){toast('Время окончания должно быть позже начала.');return}
+  if((work||weekly&&selected.size)&&!allDay&&toMin(end)<=toMin(start)){toast('Время окончания должно быть позже начала.');return}
   if(fields.cost){
    h.m=limitReward(fields.cost.value);h.xp=h.stat?h.m:0;
    if(h.type!=='count')h.type=repeat();
@@ -1246,7 +1251,12 @@ function openHabitSettings(h){
   const daily=repeat()==='day'&&fields.daily.checked;
   if(daily&&!h.calendarDaily)h.calendarDaily=today();
   if(!daily)delete h.calendarDaily;
-  if(weekly)for(const date of selected){
+  if(work){
+   const mode=fields.workMode.value;
+   if(mode==='manual')delete h.workSchedule;
+   else h.workSchedule={mode,anchor:fields.anchor.value,from:schedule?.from||today(),start,end};
+  }
+  if(weekly||work&&fields.workMode.value==='manual')for(const date of selected){
    if(S.events.some(x=>x.habit===h.id&&x.date===date)||S.log.some(x=>x.h===h.id&&x.date===date))continue;
    S.events.push({id:uid(),habit:h.id,t:h.t,stat:h.stat,date,allDay,start,end,m:h.m,xp:h.xp,done:false});
   }
@@ -1305,7 +1315,7 @@ $('habits').addEventListener('click',e=>{
   else saveMeasurement(h,h.target);
   return;
  }
- if(a==='plan'){openEv(null,{t:h.t,habit:h.id,stat:h.stat,xp:h.xp,m:h.m});return}
+ if(a==='plan'){if(h.id==='steady-work')openHabitSettings(h);else openEv(null,{t:h.t,habit:h.id,stat:h.stat,xp:h.xp,m:h.m});return}
  const mine=S.log.filter(x=>x.h===h.id&&x.date===T);const E={h:h.id,t:h.t,stat:h.stat,xp:h.xp,m:h.m};
  if(h.dh&&h.type!=='count')E.dh=+h.dh;
  if(a==='plus'&&h.dh&&h.type==='count'){const st=h.step||1,was=mine.length*st;if(was<h.target&&was+st>=h.target)E.dh=+h.dh}
@@ -1369,10 +1379,16 @@ function actionIdentity(entry){
 }
 const logCalendarId=entry=>'logged:'+entry.id;
 function dailyCalendarItem(h,date){
- if(!h.calendarDaily||date<h.calendarDaily||h.calendarSkip?.includes(date))return null;
+ const work=h.workSchedule;
+ if(work){
+  if(date<work.from)return null;
+  if(work.mode==='weekdays'&&[0,6].includes(D(date).getDay()))return null;
+  if(work.mode==='rotation'&&(date<work.anchor||dayDiff(work.anchor,date)%4>=2))return null;
+ }else if(!h.calendarDaily||date<h.calendarDaily)return null;
+ if(h.calendarSkip?.includes(date))return null;
  if(S.events.some(x=>x.id==='daily:'+h.id+':'+date||x.habit===h.id&&x.date===date)||S.log.some(x=>x.h===h.id&&x.date===date))return null;
  const m=h.measure==='steps'?stepsReward(h):h.m;
- return {id:'daily:'+h.id+':'+date,habit:h.id,t:h.t,stat:h.stat,date,allDay:true,start:'00:00',end:'00:00',m,xp:h.stat?m:0,done:false,virtualDaily:true};
+ return {id:'daily:'+h.id+':'+date,habit:h.id,t:h.t,stat:h.stat,date,allDay:!work,start:work?.start||'00:00',end:work?.end||'00:00',m,xp:h.stat?m:0,done:false,virtualDaily:true};
 }
 function plannedOn(date){
  return [...S.events.filter(x=>x.date===date),...S.habits.map(h=>dailyCalendarItem(h,date)).filter(Boolean)];

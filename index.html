@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Иза">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=36">
+<link rel="icon" href="icon.svg?v=36" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>
@@ -504,7 +504,7 @@ const today=()=>iso(new Date());
 const pastDay=date=>date<today();
 function rejectPastTask(date){
  if(!pastDay(date))return false;
- toast('Прошедший день: можно снять отметку с дела.');
+ toast('Добавлять дела можно на сегодня или на будущие даты.');
  return true;
 }
 const D=s=>new Date(s+'T12:00');
@@ -747,7 +747,7 @@ function toast(t,fn){undoFn=fn||null;$('toastT').textContent=t;$('toastU').hidde
 $('toastU').onclick=()=>{$('toast').classList.remove('on');if(undoFn){const f=undoFn;undoFn=null;f()}};
 function add(e,quiet){
  e.date=e.date||today();e.m=limitReward(e.m);e.xp=limitReward(e.xp);
- if(rejectPastTask(e.date))return null;
+ if(pastDay(e.date)&&(!e.ev||calendarItem(e.ev)?.date!==e.date)){rejectPastTask(e.date);return null}
  if(!personalEdition()&&!statById(e.stat))e.xp=0;
  if(!canSpendAction(e))return null;
  const virtual=e.ev?.startsWith('daily:')&&calendarItem(e.ev);
@@ -1522,8 +1522,7 @@ function canSpendAction(action){
  return true;
 }
 function canFinishEvent(x){
- if(!x.done&&rejectPastTask(x.date))return false;
- if(x.date>today()){toast(x.done?'Выполненное дело можно перенести на сегодня.':'Отметить дело можно в его день.');return false}
+ if(x.date>today()){toast(x.done?'Выполненное дело можно перенести на сегодня.':'Отметить дело можно в его день или позже.');return false}
  const habit=S.habits.find(h=>h.id===x.habit);
  if((habit?.type==='day'||habit?.measure)&&S.log.some(entry=>entry.h===habit.id&&entry.date===x.date&&entry.ev!==x.id&&entry.id!==x.logId)){
   toast('Это ежедневное дело уже отмечено.');return false;
@@ -1532,7 +1531,6 @@ function canFinishEvent(x){
 }
 function evToggle(id){
  const item=calendarItem(id);if(!item)return false;
- if(!item.done&&rejectPastTask(item.date))return false;
  const measured=S.habits.find(h=>h.id===item.habit&&h.measure);
  if(!item.done&&measured&&item.date<=today()){openMeasurement({...measured,stat:item.stat||measured.stat},item);return false}
  if(!item.done&&!canFinishEvent(item))return false;
@@ -1723,7 +1721,7 @@ function openEv(id,preset){
  <label class="note editor-field">Мана за дело${manaStepper('id="eEffort"'+(fixedReward||d.habit==='steady-work'?' disabled':''),fixedReward?d.m:d.habit==='steady-work'?5:manaChoice(d.m))}</label>
  <div class="event-reward" id="eReward" aria-live="polite">${gain(fixedReward?d.xp:statById(d.stat)?limitReward(d.m):0,limitReward(d.m))}</div>
  <label class="note">Заметка<textarea id="eN" rows="3" maxlength="200">${esc(d.note||'')}</textarea></label>
- <div class="row"><button class="btn" data-evs="1">Сохранить</button>${x?`${x.done||x.date===today()?`<button class="btn mint" data-evd="1">${gameIcon(x.done?'reset':'check')} ${x.done?'Снять отметку':'Отметить'}</button>`:''}<button class="btn warn" data-evdel="1">Удалить</button>`:''}</div>`;
+ <div class="row"><button class="btn" data-evs="1">Сохранить</button>${x?`${x.done||x.date<=today()?`<button class="btn mint" data-evd="1">${gameIcon(x.done?'reset':'check')} ${x.done?'Снять отметку':'Отметить'}</button>`:''}<button class="btn warn" data-evdel="1">Удалить</button>`:''}</div>`;
  $('evEd').hidden=false;setTimeout(()=>{if(!x)$('eT').focus()},50)}
 function readEv(){const d=evDraft;d.t=$('eT').value.trim();d.date=$('eD').value||today();d.start=$('eS').value||'10:00';d.end=$('eE').value||'11:00';if(toMin(d.end)<=toMin(d.start))d.end=fromMin(Math.min(HE*60,toMin(d.start)+60));if(!$('eSt').disabled){d.stat=$('eSt').value;d.m=d.habit==='steady-work'?5:manaChoice($('eEffort').value);d.xp=personalEdition()||statById(d.stat)?d.m:0;}d.note=$('eN').value.trim();d.pin=$('ePin').checked;d.allDay=$('eAll').checked;if(d.allDay){d.start='00:00';d.end='00:00'}return d}
 $('evEd').addEventListener('change',e=>{if(e.target.id==='eEffort'||e.target.id==='eSt')renderEventReward();if(e.target.id==='eAll'){$('evCard').querySelectorAll('[data-tm]').forEach(l=>l.hidden=e.target.checked);if(!e.target.checked&&toMin($('eE').value)<=toMin($('eS').value)){$('eS').value='10:00';$('eE').value='11:00'}}});
@@ -1779,7 +1777,7 @@ function renderDayP(days){
  if(!cDay)return;
  const d=cDay,dt=D(d),m=mana(d),moods=S.feel[d]||[],current=moods.at(-1);
  const rows=evSort(days.get(d)||[]).map(x=>
-  '<li class="day-entry"><button class="icon-btn day-check" type="button" data-dp="toggle" data-id="'+esc(x.id)+'" aria-pressed="'+!!x.done+'"'+(!x.done&&d!==today()?' disabled':'')+' aria-label="'+(x.done?'Снять отметку: ':'Отметить: ')+esc(x.t)+'">'+(x.done?gameIcon('check'):'')+'</button><button class="day-event" type="button" data-dp="ev" data-id="'+esc(x.id)+'"><strong>'+esc(x.t)+'</strong><small>'+esc(x.allDay?(x.done?'Выполнено · изменить':'Весь день'):x.start+'–'+x.end)+'</small></button><span class="day-reward">'+gain(x.xp,x.m)+'</span></li>');
+  '<li class="day-entry"><button class="icon-btn day-check" type="button" data-dp="toggle" data-id="'+esc(x.id)+'" aria-pressed="'+!!x.done+'"'+(!x.done&&d>today()?' disabled':'')+' aria-label="'+(x.done?'Снять отметку: ':'Отметить: ')+esc(x.t)+'">'+(x.done?gameIcon('check'):'')+'</button><button class="day-event" type="button" data-dp="ev" data-id="'+esc(x.id)+'"><strong>'+esc(x.t)+'</strong><small>'+esc(x.allDay?(x.done?'Выполнено · изменить':'Весь день'):x.start+'–'+x.end)+'</small></button><span class="day-reward">'+gain(x.xp,x.m)+'</span></li>');
  const history=moods.map(x=>'<li>'+gameIcon(moodSymbols[x.v-1])+'<b>'+FEELS[x.v-1][2]+'</b>'+(x.n?'<span class="priv">'+esc(x.n)+'</span>':'')+'</li>').join('');
  const moodEditor=moodAvailable()&&d<=today()?'<div class="feelb">'+FEELS.map(f=>'<button type="button" data-dp="feel" data-v="'+f[0]+'" aria-label="'+f[2]+'" aria-pressed="'+(current?.v===f[0])+'">'+gameIcon(moodSymbols[f[0]-1])+'</button>').join('')+'</div><input type="text" id="dpN" class="priv" maxlength="120" placeholder="Почему? (необязательно)">':'';
  box.innerHTML='<div class="day-heading"><h3>'+WDL[dt.getDay()]+', '+dt.getDate()+' '+MONG[dt.getMonth()]+'</h3><button class="icon-btn" data-dp="close" aria-label="Закрыть день">×</button></div>'+

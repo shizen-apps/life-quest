@@ -492,7 +492,9 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
 <script>
 {
 'use strict';
-const TEST=true;const KEY=TEST?'lifequest-test':'lifequest-v1';
+const TEST=true;
+const PERSIST_TEST=TEST&&new URLSearchParams(location.search).get('persist')==='1';
+const KEY=PERSIST_TEST?'lifequest-test-persistent':TEST?'lifequest-test':'lifequest-v1';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const p2=n=>String(n).padStart(2,'0');
@@ -637,14 +639,14 @@ const IDB={db:null,
  open(){return new Promise(r=>{try{const q=indexedDB.open('lifequest',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{this.db=q.result;r(true)};q.onerror=()=>r(false);setTimeout(()=>r(false),1500)}catch(e){r(false)}})},
  get(k){return new Promise(r=>{if(!this.db)return r(null);try{const t=this.db.transaction('kv').objectStore('kv').get(k);t.onsuccess=()=>r(t.result==null?null:t.result);t.onerror=()=>r(null)}catch(e){r(null)}})},
  set(k,v){if(!this.db)return false;try{this.db.transaction('kv','readwrite').objectStore('kv').put(v,k);return true}catch(e){return false}},
- del(k){if(this.db)try{this.db.transaction('kv','readwrite').objectStore('kv').delete(k)}catch(e){}}};
+ del(k){return new Promise(resolve=>{if(!this.db){resolve();return}try{const tx=this.db.transaction('kv','readwrite');tx.oncomplete=tx.onabort=tx.onerror=()=>resolve();tx.objectStore('kv').delete(k)}catch(e){resolve()}})}};
 let S=null,memWarned=false;
 const personalEdition=()=>S?.edition==='yana';
 const moodAvailable=()=>S.echoLifetime>=100;
 // род: G('сделала','сделал')
 const G=(f,m)=>S&&S.profile&&S.profile.sex==='m'?m:f;
 function applyGender(){const m=S&&S.profile.sex==='m';document.querySelectorAll('[data-g]').forEach(el=>{const p=el.dataset.g.split('|');el.textContent=m?p[1]:p[0]});document.querySelectorAll('[data-gp]').forEach(el=>{const p=el.dataset.gp.split('|');el.placeholder=m?p[1]:p[0]})}
-function save(){const js=JSON.stringify(S);const okI=IDB.set(KEY,js);let okL=true;try{store.setItem(KEY,js)}catch(e){okL=false}
+function save(){if(TEST&&!PERSIST_TEST)return;const js=JSON.stringify(S);const okI=IDB.set(KEY,js);let okL=true;try{store.setItem(KEY,js)}catch(e){okL=false}
  if(!okI&&!okL){MEM[KEY]=js;if(!memWarned){memWarned=true;setTimeout(()=>toast('Здесь браузер не даёт сохранять: всё работает, но до закрытия вкладки. Сохрани копию в ⚙️.'),600)}}}
 
 // ===== уровни =====
@@ -656,7 +658,8 @@ const trOf=(id,k)=>personalEdition()?S.traits.filter(x=>x.k===k&&x.st&&x.st===id
 const trMult=id=>1+trOf(id,'s').reduce((a,x)=>a+(+x.n||0),0)/100;
 const trOff=id=>-trOf(id,'w').reduce((a,x)=>a+(+x.n||0),0)+(+((S.stats.find(s=>s.id===id)||{}).lv0)||0);
 const kids=id=>S.stats.filter(x=>x.p===id&&!x.arch);
-const ownPts=id=>Math.round(S.log.reduce((a,e)=>a+(e.stat===id?(+e.xp||0):0),0)*trMult(id));
+const ownPts=id=>Math.round(S.log.reduce((a,e)=>a+(e.stat===id?(+e.xp||0):0),0)*trMult(id))+
+ (CM?.demoMarked&&id===DEMO_HABIT.stat?DEMO_HABIT.xp:0);
 const statPts=id=>ownPts(id)+(personalEdition()?kids(id).reduce((a,k)=>a+statPts(k.id),0):0);
 const isScale=s=>!!s&&s.kind==='scale';
 const hpVal=()=>Math.max(0,Math.min(100,Math.round(((S.hp0==null?50:S.hp0)+S.log.reduce((a,e)=>a+(+e.dh||0),0))*10)/10));
@@ -1151,13 +1154,14 @@ function openMeasurement(h,planned){
  setupForm.innerHTML='<button class="icon-btn setup-close" type="button" data-measure-close aria-label="Закрыть">'+gameIcon('close')+'</button><h2 id="setupTitle">'+esc(h.t)+'</h2>'+
   '<label class="editor-field">За день, '+esc(h.unit)+'<input type="number" name="amount" min="0" step="1" required value="'+(old?.amount??planned?.loggedAmount??'')+'"></label>'+
   (h.measure==='read'?'<p class="note">10 страниц — 10 маны, 20 страниц — 20 маны.</p>':'<div class="event-reward">'+measurementReward(h)+'</div>')+
+  (h.measure==='steps'?'<button class="btn ghost" type="submit" data-full-steps formnovalidate>Норма выполнена</button>':'')+
   '<button class="btn mint" type="submit">Записать</button>';
  measurementAbort=new AbortController();
  const options={signal:measurementAbort.signal};
  setupForm.querySelector('[data-measure-close]').addEventListener('click',closeSetupDialog,options);
  setupForm.addEventListener('submit',event=>{
   event.preventDefault();event.stopImmediatePropagation();
-  const amount=Number(setupForm.elements.amount.value),xp=measurementCost(h,amount),key=h.id+':'+date;
+  const amount=event.submitter?.hasAttribute('data-full-steps')?h.target:Number(setupForm.elements.amount.value),xp=measurementCost(h,amount),key=h.id+':'+date;
   const savedLog=S.log;
   S.log=S.log.filter(e=>!(e.h===h.id&&e.date===date&&e.amount!=null));
   const previous=S.habitEcho[key]||0;
@@ -1240,7 +1244,7 @@ function renderDay(){
  const T=today(),M=monday(),groups=[];
  for(const h of shownHabits()){const name=habitGroup(h);let g=groups.find(x=>x.g===name);if(!g)groups.push(g={g:name,items:[]});g.items.push(h)}
  $('habits').innerHTML=groups.map(g=>`<h3 style="margin:16px 0 8px;color:var(--mute)">${esc(g.g)}</h3><div class="group">${g.items.map(h=>{
-  const tn=hCount(h,T,T),wn=hCount(h,M);let ctrl='',sub='',done=false;const reward=h.measure?measurementReward(h):gain(h.xp,h.m);
+  const tn=h===DEMO_HABIT?Number(!!CM.demoMarked):hCount(h,T,T),wn=hCount(h,M);let ctrl='',sub='',done=false;const reward=h.measure?measurementReward(h):gain(h.xp,h.m);
   if(h.measure){const entry=S.log.find(e=>e.h===h.id&&e.date===T&&e.amount!=null);done=!!entry?.xp;ctrl='<button class="icon-btn" data-a="measure" data-h="'+esc(h.id)+'" aria-label="Записать '+esc(h.t)+'">'+gameIcon(entry?'check':'plus')+'</button>';sub=entry?entry.amount+' '+esc(h.unit)+(h.target?' / '+h.target:''):esc(h.hint)}
   else if(h.calendar){done=false;ctrl='<button class="icon-btn" data-a="plan" data-h="'+esc(h.id)+'" aria-label="Запланировать '+esc(h.t)+'">'+gameIcon('cal')+'</button>';sub='Запланировать в календаре'}
   else if(h.type==='day'){done=tn>0;ctrl=`<button class="chk" data-a="tog" data-h="${esc(h.id)}" aria-pressed="${done}" aria-label="${esc(h.t)}">${done?gameIcon('check'):''}</button>`;sub=''}
@@ -1258,8 +1262,7 @@ $('habits').addEventListener('click',e=>{
  if(CM?.steps===CORE&&e.target.closest('[data-k="coach-demo"]')){
   if(!CM.demoMarked){
    CM.demoMarked=true;
-   S.log.push({h:DEMO_HABIT.id,t:DEMO_HABIT.t,date:today(),stat:'str',xp:10,m:0});
-   renderDay();
+   renderMe();renderDay();
   }
   return;
  }
@@ -2126,9 +2129,8 @@ const CORE=[
  {t:'me',sel:'.portrait .mana',symbol:'mana',h:'Мана',p:'Запас сил на сегодня. У каждого дела своя цена в мане.'},
  {...tabStep('day'),p:'Здесь будут твои дела. Попробуй отметить учебную прогулку.'},
  {t:'day',sel:()=>document.querySelector('#habits .habit'),act:'tap',tap:'.habit',symbol:'check',h:'Отметь дело',p:'Нажми на него.'},
- {t:'me',sel:()=>{const e=lastE(),s=statById(e.stat);return s?document.querySelector(`[data-st="${s.p&&statById(s.p)?s.p:s.id}"]`):$('pNext')},
-  symbol:'echo',h:()=>{const e=lastE();return '+'+(e.xp||0)+' Эхо'+(e.dh?' · здоровье '+sg(e.dh):'')},
-  p:()=>S.tutorialEchoAwarded?'Это пример начисления. Первые 10 Эхо за обучение уже учтены.':'После обучения эти 10 Эхо сохранятся в навыке «Сила». При повышении навыка Эхо поступает в Поток.'},
+ {t:'me',sel:'[data-st="str"]',symbol:'echo',h:'+10 Эхо',
+  p:'Так Эхо прибавляется к «Силе». Учебная прогулка показывает пример, а после обучения начнётся твой прогресс.'},
  {t:null,sel:()=>$(personalEdition()?'hCoins':'hEcho'),h:()=>personalEdition()?'Монеты':'Поток Эха',p:()=>personalEdition()?'Награда за дела.':'За каждый новый уровень навыка в Поток приходит Эхо. Его можно отдать одному из героев.'},
  {t:null,sel:'#gear',symbol:'gear',h:'Настройки',p:'Тут меняются дела, навыки и всё остальное.'}];
 const TOURS={
@@ -2168,11 +2170,7 @@ let cmRaf=0;function cmLoop(){cmPos();cmRaf=CM?requestAnimationFrame(cmLoop):0}
 function cmNext(){if(!CM)return;if(CM.i>=CM.steps.length-1){cmEnd();return}CM.i++;cmShow()}
 function cmEnd(){const was=CM;CM=null;$('cm').hidden=true;was?.bubbleMotion?.cancel();was?.haloMotion?.cancel();
  if(was&&was.snap){const o=JSON.parse(was.snap);let ch=false;SNAPK.forEach((k,i)=>{if(JSON.stringify(S[k])!==JSON.stringify(o[i])){S[k]=o[i];ch=true}});if(ch){save();renderAll()}}
- if(was?.steps===CORE&&was.demoMarked&&!S.tutorialEchoAwarded&&!personalEdition()&&statById('str')){
-  S.tutorialEchoAwarded=true;
-  add({tutorial:true,t:'Первая прогулка',stat:'str',xp:10,m:0},true);
- }
- if(was&&was.steps===CORE){renderDay();if(S.onb<2){S.onb=2;save();applyMods();go('day');openHabitSetup();setTimeout(checkUnl,600)}}if(cmQ.length)setTimeout(()=>coach(cmQ.shift()),300)}
+ if(was&&was.steps===CORE){renderMe();renderDay();if(S.onb<2){S.onb=2;save();applyMods();go('day');openHabitSetup();setTimeout(checkUnl,600)}}if(cmQ.length)setTimeout(()=>coach(cmQ.shift()),300)}
 $('cmNext').onclick=cmNext;
 $('cmSkip').onclick=()=>{if(!CM)return;for(const st of CM.steps.slice(CM.i))if(st.unl&&!S.unl.includes(st.unl))S.unl.push(st.unl);save();cmEnd();applyMods()};
 // пока идёт обучение — нажимается только подсвеченное
@@ -2182,7 +2180,8 @@ const cmBlock=e=>{if(!CM||e.target.closest('#cmB,#lvup,#toast,#testRestart'))ret
 const cmQd=new Set();
 function checkUnl(){if(!S||S.onb<2)return;const lv=charLv();for(const t of Object.keys(UNL))if((t!=='shop'||personalEdition())&&(t!=='cal'||personalEdition())&&lv>=UNL[t]&&!S.unl.includes(t)&&S.mods[t]!==0&&!cmQd.has(t)){cmQd.add(t);coach(TOURS[t])}}
 $('sTour').onclick=()=>{coach(CORE)};
-function restartIntroTest(){
+async function restartIntroTest(){
+ if(PERSIST_TEST){store.removeItem(KEY);await IDB.del(KEY)}
  const url=new URL(location.href);
  url.searchParams.set('test','1');url.searchParams.delete('scene');url.searchParams.delete('hero');url.hash='';
  if(url.href===location.href)location.reload();else if(TEST)location.replace(url.href);else location.assign(url.href);
@@ -2206,7 +2205,7 @@ function renderAll(skipSet){applyMods();applyGender();renderMe();renderDay();ren
 // ===== запуск =====
 (async()=>{
  await IDB.open();
- let raw=TEST?null:await IDB.get(KEY);if(!raw&&!TEST)raw=store.getItem(KEY);
+ let raw=TEST&&!PERSIST_TEST?null:await IDB.get(KEY);if(!raw&&(!TEST||PERSIST_TEST))raw=store.getItem(KEY);
  $('testRestart').hidden=!TEST;
  $('testRestart').innerHTML=gameIcon('reset');
  $('dManaLabel').innerHTML=gameIcon('mana')+' Мана';
@@ -2222,7 +2221,7 @@ function renderAll(skipSet){applyMods();applyGender();renderMe();renderDay();ren
  try{const pre=document.getElementById('preset');if(pre){const pt=pre.textContent,po=JSON.parse(pt);let so=null;try{so=raw?JSON.parse(raw):null}catch(e){}if(!raw||(po.pv&&(!so||(so.pv||0)<po.pv)))raw=pt}}catch(e){}
  try{if(raw){const o=JSON.parse(raw);if(valid(o))S=fill(o)}}catch(e){}
  const fixture=TEST&&new URLSearchParams(location.search);
- if(fixture?.get&&['theme','mood','review','setup','growth'].includes(fixture.get('scene'))){
+ if(!S&&fixture?.get&&['theme','mood','review','setup','growth'].includes(fixture.get('scene'))){
   const hero=heroById.get(fixture.get('hero'))||guide;
   if(heroThemes.has(hero.id)){
    S=blank();Object.assign(S.profile,{hero:hero.id,name:hero.name,race:hero.race,sex:hero.sex});
@@ -2237,10 +2236,10 @@ function renderAll(skipSet){applyMods();applyGender();renderMe();renderDay();ren
    }
   }
  }
- if(S&&S.onb>0){save();renderAll();applyShow();go(location.hash.slice(1));if(S.onb<2)setTimeout(()=>coach(CORE),500);else if(fixture?.get&&fixture.get('scene')==='setup'){go('day');openHabitSetup()}else if(!TEST&&!S.habits.length&&!S.habitSetup){go('day');openHabitSetup()}else setTimeout(checkUnl,800)}else{S=blank();renderAll();introOpen()}
+ if(S&&S.onb>0){save();renderAll();applyShow();go(location.hash.slice(1));if(S.onb<2)setTimeout(()=>coach(CORE),500);else if(!raw&&fixture?.get&&fixture.get('scene')==='setup'){go('day');openHabitSetup()}else if(!TEST&&!S.habits.length&&!S.habitSetup){go('day');openHabitSetup()}else setTimeout(checkUnl,800)}else{S=blank();renderAll();introOpen()}
  bkCheck();
 })();
-
+if(!TEST&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 setInterval(()=>{if(document.visibilityState==='visible'&&S){renderMe();if(!document.querySelector('[data-tab="cal"]').hidden&&!drag)renderCal()}},6e4);
 }
 </script>

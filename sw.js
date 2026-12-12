@@ -1,5 +1,5 @@
 // Код обновляется из сети. Иллюстрации берутся из кэша текущей сборки.
-const C='lifequest-v38';
+const C='lifequest-v39';
 const HERO_ART=['elf-village','elf-woman-starter','elf-man-starter','observatory-dawn','aasimar','aasimar-woman','lantern-canal','tiefling','tiefling-woman'];
 const FILES=['./','index.html','manifest.webmanifest','icon.svg?v=37','icon-192.png?v=37','icon-512.png?v=37','apple-touch-icon.png?v=37','game-intro.css','themes.css','hero-art.js','hero-art.css',...HERO_ART.map(name=>'assets/'+name+'.webp')];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
@@ -14,7 +14,7 @@ self.addEventListener('fetch',e=>{
       if(artwork)return artwork;
     }
     try{
-      const response=await fetch(e.request);
+      const response=e.request.mode==='navigate'?await fetch(e.request,{cache:'no-store'}):await fetch(e.request);
       if(response.ok)e.waitUntil(cache.put(e.request,response.clone()));
       return response;
     }catch{

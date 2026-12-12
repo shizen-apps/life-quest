@@ -9,6 +9,7 @@
  html[data-starting]{background:#edf0ee}
  html[data-starting] body{background:#edf0ee;min-height:100dvh;margin:0}
  html[data-starting] body > :not(#startup){visibility:hidden!important}
+ body > :is(header,main,nav)[hidden]{display:none!important}
  #startup{display:none}
  html[data-starting] #startup{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px;background:#edf0ee;color:#253946;text-align:center;font:16px/1.4 system-ui,sans-serif}
  #startup img{width:72px;height:72px;border-radius:19px}
@@ -328,15 +329,15 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
  <p>Иза загружается</p>
  <button id="startupRetry" type="button" hidden>Попробовать снова</button>
 </div>
-<header class="top"><div class="wrap">
-  <b id="hName">Герой</b><span class="pill hint-icon" id="hLvl" tabindex="0" data-hint="Уровень выбранного героя. Повышается за Эхо из Потока.">ур. 1</span><span class="sp"></span>
+<header class="top" hidden><div class="wrap">
+  <b id="hName"></b><span class="pill hint-icon" id="hLvl" tabindex="0" data-hint="Уровень выбранного героя. Повышается за Эхо из Потока."></span><span class="sp"></span>
   <span class="pill" id="hCoins" title="Монеты" hidden>🪙 0</span>
   <span class="pill hint-icon" id="hThreads" tabindex="0" data-hint="За полную неделю: до 3 Нитей за дело." hidden></span><span class="pill hint-icon" id="hEcho" tabindex="0" data-hint="Свободное Эхо из уровней навыков."></span>
   <button class="icon-btn testbar" id="testRestart" type="button" aria-label="Начать тест заново" title="Начать тест заново" hidden>↻</button>
-  <button class="icon-btn" id="gear" aria-label="Настройка">⚙️</button>
+  <button class="icon-btn" id="gear" aria-label="Настройка"></button>
 </div></header>
 
-<main class="wrap">
+<main class="wrap" hidden>
 <section data-tab="me"><div class="bkbar" id="bkBar" hidden><span id="bkT">💾 Сохрани копию</span><button class="btn small" id="bkGo">Сохранить</button><button class="x" id="bkLater" aria-label="Напомнить завтра">позже</button></div>
   <div class="hero">
     <div class="portrait"><svg viewBox="0 0 300 340" id="pic" role="img" aria-label="Персонаж" hidden></svg><div id="heroPortrait" class="lq-art" role="img" hidden></div>
@@ -351,9 +352,9 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
     </div>
     <div class="who">
       <div class="hero-summary">
-       <div class="hero-heading"><div class="hero-identity"><h1 id="pName">Герой</h1><div class="hero-race"><span id="pRace">обезьянка</span><span id="pClsWrap"> · <span class="cls" id="pCls">Целитель</span></span></div></div><button type="button" class="btn ghost" id="sChangeHero">Сменить героя</button></div>
+       <div class="hero-heading"><div class="hero-identity"><h1 id="pName"></h1><div class="hero-race"><span id="pRace"></span><span id="pClsWrap" hidden> · <span class="cls" id="pCls"></span></span></div></div><button type="button" class="btn ghost" id="sChangeHero">Сменить героя</button></div>
        <div class="note" id="pMore"></div>
-       <div class="note" id="pNext">до следующего уровня…</div>
+       <div class="note" id="pNext"></div>
        <div class="xpbar" id="heroXpTrack"><i id="pBar"></i></div><button type="button" class="btn mint hero-invest" id="heroInvest" hidden></button>
       </div>
       <div class="fx" id="fx"></div>
@@ -371,8 +372,8 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
   <h2>Победы сегодня</h2>
   <ul class="wins" id="wins"></ul>
   <div class="row" style="margin-top:6px"><button class="btn small ghost" id="winsMore" hidden>Показать все</button></div>
-  <h2 id="traitsHeading" data-g="Какая я|Какой я">Какая я</h2>
-  <div class="traits" id="traitsCards">
+  <h2 id="traitsHeading" data-g="Какая я|Какой я" hidden>Какая я</h2>
+  <div class="traits" id="traitsCards" hidden>
     <div class="card"><h3>💚 Сильные стороны</h3><ul id="str"></ul></div>
     <div class="card priv"><h3>🌧️ Слабые места</h3><ul id="weak"></ul></div>
   </div>
@@ -479,13 +480,13 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
 </section>
 </main>
 
-<nav class="tabs" id="tabs" aria-label="Разделы">
-  <button data-go="me" aria-current="page"><span>🐒</span>Я</button>
-  <button data-go="day"><span>✅</span>Сегодня</button>
-  <button data-go="cal"><span>📅</span>Календарь</button>
-  <button data-go="quests"><span>🗺️</span>Цели</button>
-  <button data-go="shop"><span>🎁</span>Награды</button>
-  <button data-go="body" class="priv"><span>⚖️</span>Тело</button>
+<nav class="tabs" id="tabs" aria-label="Разделы" hidden>
+  <button data-go="me" aria-current="page"><span></span>Я</button>
+  <button data-go="day"><span></span>Сегодня</button>
+  <button data-go="cal"><span></span>Календарь</button>
+  <button data-go="quests"><span></span>Цели</button>
+  <button data-go="shop"><span></span>Награды</button>
+  <button data-go="body" class="priv"><span></span>Тело</button>
 </nav>
 
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastU">Отменить</button></div>
@@ -2358,6 +2359,7 @@ function renderAll(skipSet){applyMods();applyGender();renderMe();renderDay();ren
  }
  if(S&&S.onb>0){save();renderAll();applyShow();go(location.hash.slice(1));if(S.onb<2)setTimeout(()=>coach(CORE),500);else if(!raw&&fixture?.get&&fixture.get('scene')==='setup'){go('day');openHabitSetup()}else if(!TEST&&!S.habits.length&&!S.habitSetup){go('day');openHabitSetup()}else setTimeout(checkUnl,800)}else{S=blank();renderAll();introOpen()}
  bkCheck();
+ for(const element of document.querySelectorAll('body > header,body > main,#tabs'))element.hidden=false;
  document.documentElement.removeAttribute('data-starting');
 })().catch(error=>{
  console.error('Не удалось запустить Изу',error);
@@ -2365,7 +2367,7 @@ function renderAll(skipSet){applyMods();applyGender();renderMe();renderDay();ren
  $('startupRetry').hidden=false;
  $('startupRetry').onclick=()=>location.reload();
 });
-if(!TEST&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!TEST&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 setInterval(()=>{if(document.visibilityState==='visible'&&S){renderMe();if(!document.querySelector('[data-tab="cal"]').hidden&&!drag)renderCal()}},6e4);
 }
 </script>

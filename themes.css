@@ -225,7 +225,7 @@ body[data-theme] #cToday{font-size:12px;padding-inline:8px;white-space:nowrap}
 .month .mday .ln.done{opacity:.58}
 .month .mday .ln.more{background:none;border:0;color:var(--mute)}
 .month .mf{color:var(--gold);right:1px;top:2px}
-.month .mov,.week .wh small.wm.over{color:var(--pink)}
+.month .mov,.week .wh small.wm.overloaded{color:var(--pink)}
 .week{grid-template-columns:clamp(26px,6vw,38px) repeat(var(--days,7),minmax(0,1fr))}
 .week .wh{position:relative;top:auto}
 .week .wh[aria-pressed=true],.week .col.td{background-color:color-mix(in srgb,var(--mint) 12%,var(--panel))}
@@ -400,3 +400,36 @@ body[data-theme] #cBody .month .mday .ln.done svg{color:var(--mint);margin-inlin
  .skill-picker option{padding:8px 10px}
  .skill-picker option:checked{background:var(--panel2);color:var(--ink)}
 }
+.skills-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#echoLifetime{font-size:11px;color:var(--mute);opacity:.75}
+#echoLifetime svg{width:12px;height:12px}
+.habit-emblem{border:1px solid transparent;cursor:pointer;color:inherit;background:transparent}
+.habit-emblem:is(:hover,:focus-visible){border-color:var(--accent)}
+#setupForm label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px}
+#setupForm input[type=checkbox]{width:auto}
+.habit-mini{text-align:center;margin:8px 0}
+.habit-mini button{min-width:0;padding:5px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel2);cursor:pointer}
+.habit-mini button[aria-pressed=true]{background:var(--accent);color:var(--bg);font-weight:800}
+.setup-group summary .lq-icon{color:color-mix(in srgb,var(--skill-tone) 70%,var(--ink))}
+body[data-theme=canal] #cBody :is(.mday .ln:not(.more),.week .ev,.week .adv){background:color-mix(in srgb,var(--c) 44%,var(--panel))}
+body[data-theme=canal] #cBody .mday .ln.done{background:color-mix(in srgb,var(--c) 36%,var(--panel))}
+body[data-theme] .stat .skill-mark{background:color-mix(in srgb,var(--c) 28%,var(--panel));color:var(--c)}
+body[data-theme=canal] .stat .skill-mark{color:color-mix(in srgb,var(--c) 52%,var(--ink))}
+.stat{min-width:0}
+.stat .t{align-items:baseline}
+.stat .t>span{min-width:0;overflow-wrap:anywhere}
+.stat .t>b{flex:none}
+.stat .bar{margin-bottom:8px}
+.stat .skill-echo{white-space:normal;flex-wrap:wrap;box-sizing:border-box}
+.stat .kids>span{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0;overflow-wrap:anywhere}
+body[data-theme] .habit .step-controls button{width:40px;height:40px}
+.step-controls .chk[aria-pressed=false] svg{opacity:.6}
+.setup-subgroup{margin-block:8px;padding:6px 9px;border-inline-start:2px solid var(--line)}
+.setup-subgroup summary{color:var(--mute)}
+.number-stepper{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:5px;min-width:0}
+.number-stepper input{min-width:0;width:100%;appearance:textfield}
+.number-stepper input::-webkit-inner-spin-button{appearance:none}
+.stepper-arrows{display:grid;grid-template-rows:1fr 1fr;gap:2px}
+.stepper-arrows button{width:44px;min-height:24px;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--panel2);color:var(--ink);cursor:pointer}
+.number-stepper:has(input:disabled) .stepper-arrows{display:none}
+.task-group-title{margin:10px 0 5px;color:var(--mute);font-size:.9rem}

@@ -39,7 +39,7 @@
 </script>
 <link rel="stylesheet" href="hero-art.css">
 <link rel="stylesheet" href="game-intro.css">
-<link rel="stylesheet" href="themes.css?v=47">
+<link rel="stylesheet" href="themes.css?v=48">
 <style>
 /* Иза v2: тёмный минимализм, пастельные акценты. Всё настраивается во вкладке «Настройка». */
 :root{--bg:#15171c;--panel:#1d2027;--panel2:#252932;--line:#2f3440;--ink:#eef1f6;--mute:#98a1b3;--blue:#8ec5ff;--mint:#9be3c0;--pink:#f6a5c0;--gold:#f5d76e;--bad:#c9a0ff;--H:44px}
@@ -510,19 +510,22 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
 
 <div id="cm" hidden><div class="cmh" id="cmH"></div><div class="cmb" id="cmB" role="dialog" aria-live="polite"><span id="cmGuide" hidden></span><span id="cmMoment" hidden></span><b id="cmT"></b><div id="cmP"></div><div class="row"><span class="note" id="cmN"></span><button class="x" id="cmSkip" style="margin-left:auto">пропустить</button><button class="btn small" id="cmNext">Дальше</button></div></div></div>
 <dialog id="habitSetup" class="card setup-dialog" aria-labelledby="setupTitle"><form id="setupForm"></form></dialog>
-<dialog id="firstEchoStory" class="card story-dialog" aria-labelledby="firstEchoTitle">
- <div class="story-cover" aria-hidden="true"><span id="storyCoverMark"></span><span class="story-cover-title">Первое эхо</span></div>
- <div class="story-illustration">
-  <img src="assets/observatory-dawn.webp" alt="Обсерватория над облаками" decoding="async">
+<dialog id="firstEchoStory" class="card story-dialog" aria-label="Первое эхо">
+ <form method="dialog" class="story-close"><button type="submit" id="storyClose" class="icon-btn" aria-label="Закрыть"></button></form>
+ <div class="story-art-page" id="storyArtPage">
+  <img src="assets/first-echo.webp" width="900" height="1200" alt="На старом мосту от ладони путника тянется золотая нить, а по камням расходятся световые круги" decoding="async">
+  <div class="story-art-footer"><button class="btn mint" id="storyRead" type="button">Читать историю</button></div>
  </div>
- <div class="story-text">
-  <h2 id="firstEchoTitle" tabindex="-1" autofocus>Первое эхо</h2>
-  <p>В Изе говорят: что отдашь, то вернётся тебе вдвойне.</p>
-  <p>Когда носитель решается на важный шаг, на который ему долго не хватало смелости, часть его маны уходит в мир. Иза отзывается: сила возвращается к тому, кто её отдал, уже в виде Эха.</p>
-  <p>Эхо приходит неровно. Одни слышат его ясно, другие едва улавливают. Те, кому оно не досталось, чаще всего винят невезение. Мало кто знает, что мир отвечает на то, что ему отдали.</p>
-  <p>Сегодня в Изе прозвучало ещё одно Эхо.</p>
-  <form method="dialog"><button class="btn mint" type="submit">Закрыть</button></form>
- </div>
+ <article class="story-reading" id="storyReadPage" hidden>
+  <button type="button" class="btn ghost" id="storyArtBack">‹ Иллюстрация</button>
+  <div class="story-text">
+   <h2 id="firstEchoTitle" tabindex="-1">Первое эхо</h2>
+   <p>За старой аркой начинался мост. Путник видел только первые несколько плит. Остальные уже забрал туман.</p>
+   <p>Он шагнул на мокрый камень, опустился на колено и разжал ладонь. Тонкая нить маны соскользнула с пальцев. На миг свет пропал в щели между плитами.</p>
+   <p>Потом камень отозвался. Свет разошёлся по мосту кругами и вернулся к ладони тёплой волной. Так путник впервые услышал Эхо.</p>
+   <p>За аркой всё ещё было темно. Путник поднялся и сделал ещё шаг.</p>
+  </div>
+ </article>
 </dialog>
 <div class="over" id="evEd" hidden><div class="card" id="evCard"></div></div>
 
@@ -1015,10 +1018,22 @@ function renderMe(){
 $('storyOpen').onclick=()=>{
  if(!firstEchoUnlocked()||CM)return;
  const dialog=$('firstEchoStory');
- dialog.classList.toggle('story-first-reveal',!S.firstEchoRead);
+ $('storyArtPage').hidden=false;
+ $('storyReadPage').hidden=true;
  dialog.showModal();
- dialog.scrollTop=0;
+ $('storyRead').focus({preventScroll:true});
+};
+$('storyRead').onclick=()=>{
+ $('storyArtPage').hidden=true;
+ $('storyReadPage').hidden=false;
+ $('storyReadPage').scrollTop=0;
+ $('firstEchoTitle').focus({preventScroll:true});
  if(!S.firstEchoRead){S.firstEchoRead=true;save();$('storyUnread').hidden=true}
+};
+$('storyArtBack').onclick=()=>{
+ $('storyReadPage').hidden=true;
+ $('storyArtPage').hidden=false;
+ $('storyRead').focus({preventScroll:true});
 };
 $('profileOpen').onclick=()=>go('profile');
 $('profileBack').onclick=()=>go('me');
@@ -2479,7 +2494,7 @@ function renderAll(skipSet){applyMods();applyGender();renderMe();renderDay();ren
  $('chroniclesIcon').innerHTML=gameIcon('int');
  $('achLabel').innerHTML=gameIcon('badge')+' Ачивки';
  $('storyIcon').innerHTML=gameIcon('int');
- $('storyCoverMark').innerHTML=gameIcon('observatory');
+ $('storyClose').innerHTML=gameIcon('close');
  $('gear').innerHTML=gameIcon('gear');
  $('sReset').innerHTML=gameIcon('trash')+' Начать заново';
  $('goalEditorTitle').innerHTML=gameIcon('target')+' Новая цель';

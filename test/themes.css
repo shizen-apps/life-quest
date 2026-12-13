@@ -443,8 +443,6 @@ body[data-theme] .cmb{color:var(--ink);background:linear-gradient(140deg,var(--p
 .story-pick small{margin-inline-start:auto;color:var(--mute)}
 .story-dialog{width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;overflow:auto;color:var(--ink);background:var(--panel);border:1px solid var(--line)}
 .story-dialog::backdrop{background:#111723b5}
-.story-illustration{position:relative;overflow:hidden;background:#1b2337;border-bottom:1px solid var(--line)}
-.story-illustration img{display:block;width:100%;height:clamp(112px,26svh,218px);object-fit:cover;object-position:center 38%}
 .story-text{padding:16px clamp(16px,5vw,24px) 20px}
 .story-text h2{margin:0;color:var(--gold);font-family:Georgia,serif}
 .story-text form{display:flex;justify-content:flex-end}
@@ -463,7 +461,7 @@ button.profile-section{display:grid;grid-template-columns:auto 1fr auto;align-it
 .profile-wardrobe summary{font-weight:800;cursor:pointer}
 .story-chapter h3{font-family:Georgia,serif;margin:10px 0;color:var(--gold)}
 .story-pick{display:grid;gap:0;overflow:hidden;padding:0;border:1px solid var(--line);border-radius:20px;background:var(--panel);box-shadow:0 9px 25px var(--shadow)}
-.story-pick-art{width:100%;height:clamp(120px,25vh,206px);background:linear-gradient(0deg,#151c2944,transparent 48%),url('assets/observatory-dawn.webp') center 42%/cover}
+.story-pick-art{width:100%;height:clamp(120px,25vh,206px);background:linear-gradient(0deg,#151c2944,transparent 48%),url('assets/first-echo.webp') center 58%/cover}
 .story-pick-label{display:flex;align-items:center;gap:8px;padding:12px 15px;color:var(--ink)}
 #storyIcon{color:var(--gold)}
 #cmMoment{justify-self:start;color:var(--gold);background:color-mix(in srgb,var(--accent) 13%,var(--panel));border:1px solid color-mix(in srgb,var(--metal,var(--gold)) 48%,var(--line));border-radius:9px;padding:4px 10px;font:700 16px Georgia,serif}
@@ -481,37 +479,19 @@ html.skill-transition::view-transition-new(root){animation:skill-view-in .34s ea
 .story-text h2:focus{outline:none}
 .story-text p:first-of-type{font-family:Georgia,serif;color:var(--gold);font-size:1.08rem}
 .story-text p:last-of-type{border-inline-start:1px solid var(--metal,var(--gold));padding-inline-start:10px}
-.story-illustration::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#1b233760,transparent 43%)}
-.story-cover{display:none}
-@keyframes story-surface-in{from{opacity:0}to{opacity:1}}
-@keyframes story-cover-turn{
- 0%{transform:rotateY(0deg);opacity:1;visibility:visible}
- 67%{opacity:1}
- 100%{transform:rotateY(-103deg);opacity:0;visibility:hidden}
-}
-@keyframes story-art-light{from{filter:brightness(.58)}to{filter:brightness(1)}}
-@keyframes story-line-open{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.story-dialog.card{width:min(462px,calc(100% - 24px));height:min(680px,calc(100dvh - 24px));max-height:none;overflow:hidden;padding:0}
+.story-close{position:absolute;z-index:2;inset:10px 10px auto auto}
+.story-close .icon-btn{display:grid;place-items:center;background:color-mix(in srgb,var(--panel) 90%,transparent);color:var(--ink);border:1px solid var(--line)}
+.story-art-page{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100%;background:#132434}
+.story-art-page img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 58%;min-height:0}
+.story-art-footer{display:grid;place-items:center;padding:13px;border-top:1px solid var(--line);background:var(--panel)}
+.story-art-footer .btn{min-width:min(240px,100%)}
+.story-reading{height:100%;overflow:auto;box-sizing:border-box;background:radial-gradient(ellipse at 15% 0%,var(--panel2),var(--panel) 68%);padding:14px clamp(16px,5vw,34px)}
+.story-reading .story-text{margin:clamp(14px,5svh,45px) auto 0;padding:0 0 20px;max-width:34ch;font:17px/1.64 Georgia,serif}
+.story-reading .story-text h2{font-size:clamp(27px,7vw,38px);line-height:1.1;margin-bottom:20px}
+.story-reading .story-text p{margin:0 0 .9em}
+.story-reading .story-text p:last-of-type{margin-top:1.3em}
+@keyframes story-scene-in{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:no-preference){
- .story-dialog[open]{--cover-time:.64s;animation:story-surface-in .22s ease-out both}
- .story-dialog[open].story-first-reveal{--cover-time:1s}
- .story-dialog{perspective:1000px}
- .story-dialog[open] .story-cover{
-  display:grid;place-content:center;justify-items:center;gap:18px;position:absolute;z-index:2;inset:0;
-  transform-origin:left center;backface-visibility:hidden;pointer-events:none;
-  border-right:3px solid #e7bf7c;
-  background:repeating-linear-gradient(109deg,#ffffff08 0 1px,transparent 1px 8px),radial-gradient(ellipse at 52% 42%,#304d6c,#131e31 75%);
-  color:#f2d59a;box-shadow:12px 0 22px #0c142b99,inset 10px 0 22px #080d1b9e;
-  animation:story-cover-turn var(--cover-time) .09s cubic-bezier(.31,.06,.14,1) both;
- }
- .story-cover::before,.story-cover::after{content:"";position:absolute;inset:11px;border:1px solid #d7ae686e;border-radius:9px}
- .story-cover::after{inset:16px;border-color:#d7ae683b}
- #storyCoverMark{display:grid;place-items:center;width:85px;height:85px;border-radius:50%;border:1px solid #e2bf7d90;box-shadow:0 0 27px #dab67424,inset 0 0 15px #192536;filter:drop-shadow(0 0 8px #dcba7770)}
- #storyCoverMark svg{width:49px;height:49px}
- .story-cover-title{font:700 clamp(22px,6vw,30px) Georgia,serif;text-shadow:0 1px 8px #080c1c}
- .story-dialog[open] .story-illustration img{animation:story-art-light var(--cover-time) .12s ease-out both}
- .story-dialog[open].story-first-reveal .story-text>:not(form){animation:story-line-open .46s var(--arrive,.78s) ease-out both}
- .story-dialog[open].story-first-reveal .story-text p:nth-of-type(1){--arrive:.9s}
- .story-dialog[open].story-first-reveal .story-text p:nth-of-type(2){--arrive:1s}
- .story-dialog[open].story-first-reveal .story-text p:nth-of-type(3){--arrive:1.1s}
- .story-dialog[open].story-first-reveal .story-text p:nth-of-type(4){--arrive:1.2s}
+ .story-dialog[open] .story-art-page:not([hidden]),.story-dialog[open] .story-reading:not([hidden]){animation:story-scene-in .32s ease-out both}
 }

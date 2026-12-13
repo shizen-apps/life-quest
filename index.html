@@ -39,7 +39,7 @@
 </script>
 <link rel="stylesheet" href="hero-art.css">
 <link rel="stylesheet" href="game-intro.css">
-<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="themes.css?v=50">
 <style>
 /* Иза v2: тёмный минимализм, пастельные акценты. Всё настраивается во вкладке «Настройка». */
 :root{--bg:#15171c;--panel:#1d2027;--panel2:#252932;--line:#2f3440;--ink:#eef1f6;--mute:#98a1b3;--blue:#8ec5ff;--mint:#9be3c0;--pink:#f6a5c0;--gold:#f5d76e;--bad:#c9a0ff;--H:44px}
@@ -332,7 +332,7 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
 <header class="top" hidden><div class="wrap">
   <b id="hName"></b><span class="pill hint-icon" id="hLvl" tabindex="0" data-hint="Уровень выбранного героя. Повышается за Эхо из Потока."></span><span class="sp"></span>
   <span class="pill" id="hCoins" title="Монеты" hidden>🪙 0</span>
-  <span class="pill hint-icon" id="hThreads" tabindex="0" data-hint="За полную неделю: до 3 Нитей за дело." hidden></span><span class="pill hint-icon" id="hEcho" tabindex="0" data-hint="Свободное Эхо из уровней навыков."></span>
+  <span class="pill hint-icon" id="hThreads" tabindex="0" data-hint="Нити за недельные дела и за активные дни завершённых целей." hidden></span><span class="pill hint-icon" id="hEcho" tabindex="0" data-hint="Свободное Эхо из уровней навыков."></span>
   <button class="icon-btn testbar" id="testRestart" type="button" aria-label="Начать тест заново" title="Начать тест заново" hidden>↻</button>
   <button class="icon-btn" id="gear" aria-label="Настройка"></button>
 </div></header>
@@ -352,7 +352,7 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
     </div>
     <div class="who">
       <div class="hero-summary">
-       <div class="hero-heading"><div class="hero-identity"><h1 id="pName"></h1><div class="hero-race"><span id="pRace"></span><span id="pClsWrap" hidden> · <span class="cls" id="pCls"></span></span></div></div><button type="button" class="btn ghost" id="sChangeHero">Сменить героя</button></div>
+       <div class="hero-heading"><div class="hero-identity"><h1 id="pName"></h1><div class="hero-race"><span id="pRace"></span><span id="pClsWrap" hidden> · <span class="cls" id="pCls"></span></span></div></div><div class="hero-actions"><button type="button" class="btn ghost" id="sChangeHero">Сменить героя</button><button type="button" class="btn ghost" id="profileOpen">Профиль</button></div></div>
        <div class="note" id="pMore"></div>
        <div class="note" id="pNext"></div>
        <div class="xpbar" id="heroXpTrack"><i id="pBar"></i></div><button type="button" class="btn mint hero-invest" id="heroInvest" hidden></button>
@@ -385,6 +385,21 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
   </details>
 </section>
 
+<section data-tab="profile" class="profile-page" hidden>
+ <button type="button" class="btn ghost profile-back" id="profileBack">‹ К герою</button>
+ <div class="card profile-title"><h2 id="profileName"></h2><p id="profileRace"></p></div>
+ <button type="button" class="card profile-section" id="chroniclesOpen"><span id="chroniclesIcon" aria-hidden="true"></span><span><strong>Хроники мира</strong><small id="chroniclesHint"></small></span><span aria-hidden="true">›</span></button>
+ <details class="card profile-section profile-wardrobe"><summary>Истории героя</summary><p class="note">У этого героя пока нет открытых личных историй.</p></details>
+ <details class="card profile-section profile-wardrobe"><summary>Гардероб</summary><p class="note">Базовый образ</p></details>
+</section>
+<section data-tab="stories" class="chronicles-page" id="storyCollection" hidden>
+ <button type="button" class="btn ghost profile-back" id="chroniclesBack">‹ К профилю</button>
+ <h2>Хроники мира</h2>
+ <section class="story-chapter" aria-labelledby="chapterOne">
+  <h3 id="chapterOne">Глава 1</h3>
+  <button type="button" class="story-pick" id="storyOpen"><span class="story-pick-art" aria-hidden="true"></span><span class="story-pick-label"><span id="storyIcon" aria-hidden="true"></span><strong>Первое эхо</strong><small id="storyUnread">Новое</small></span></button>
+ </section>
+</section>
 <section data-tab="day" hidden>
   <h2>Сегодня</h2>
   <div class="card day-mana"><div class="row" style="justify-content:space-between"><b id="dManaLabel">Мана</b><b id="dMana">—</b></div><div class="xpbar"><i id="dManaBar"></i></div><div class="note" id="dManaTxt"></div></div>
@@ -493,8 +508,25 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
 
 <div class="over intro" id="welcome" role="dialog" aria-modal="true" aria-labelledby="introTitle" hidden><div class="card intro-panel" id="wiz"></div></div>
 
-<div id="cm" hidden><div class="cmh" id="cmH"></div><div class="cmb" id="cmB" role="dialog" aria-live="polite"><span id="cmGuide" hidden></span><b id="cmT"></b><div id="cmP"></div><div class="row"><span class="note" id="cmN"></span><button class="x" id="cmSkip" style="margin-left:auto">пропустить</button><button class="btn small" id="cmNext">Дальше</button></div></div></div>
+<div id="cm" hidden><div class="cmh" id="cmH"></div><div class="cmb" id="cmB" role="dialog" aria-live="polite"><span id="cmGuide" hidden></span><span id="cmMoment" hidden></span><b id="cmT"></b><div id="cmP"></div><div class="row"><span class="note" id="cmN"></span><button class="x" id="cmSkip" style="margin-left:auto">пропустить</button><button class="btn small" id="cmNext">Дальше</button></div></div></div>
 <dialog id="habitSetup" class="card setup-dialog" aria-labelledby="setupTitle"><form id="setupForm"></form></dialog>
+<dialog id="firstEchoStory" class="card story-dialog" aria-label="Первое эхо">
+ <img class="story-background" src="assets/first-echo.webp" width="900" height="1200" alt="На старом мосту от ладони путника тянется золотая нить, а по камням расходятся световые круги" decoding="async">
+ <button type="button" class="btn ghost" id="storyArtBack">Иллюстрация</button>
+ <form method="dialog" class="story-close"><button type="submit" id="storyClose" class="icon-btn" aria-label="Закрыть"></button></form>
+ <div class="story-art-page" id="storyArtPage" hidden>
+  <div class="story-art-footer"><button class="btn mint" id="storyRead" type="button">Читать историю</button></div>
+ </div>
+ <article class="story-reading" id="storyReadPage" hidden>
+  <div class="story-text">
+   <h2 id="firstEchoTitle" tabindex="-1">Первое эхо</h2>
+   <p>В Изе говорят: что отдашь, то вернётся тебе вдвойне.</p>
+   <p>Когда носитель делает важный шаг, который был нежеланным и страшным, он выпускает свою ману наружу. Мир откликается и возвращает её эхом, что делает носителя сильнее.</p>
+   <p>Но эхо приходит неровно: к одним щедро, к другим почти не доходит. Те, кому не досталось, чаще всего винят невезение. Мало кто понимает, что эхо отвечает на отданное.</p>
+   <p>Сегодня в Изе отразился ещё один звук эхо.</p>
+  </div>
+ </article>
+</dialog>
 <div class="over" id="evEd" hidden><div class="card" id="evCard"></div></div>
 
 <div class="over lvup" id="lvup" hidden><div class="card" style="text-align:center">
@@ -670,6 +702,7 @@ const IDB={db:null,
  del(k){return new Promise(resolve=>{if(!this.db){resolve();return}try{const tx=this.db.transaction('kv','readwrite');tx.oncomplete=tx.onabort=tx.onerror=()=>resolve();tx.objectStore('kv').delete(k)}catch(e){resolve()}})}};
 let S=null,memWarned=false;
 const personalEdition=()=>S?.edition==='yana';
+const firstEchoUnlocked=()=>!personalEdition()&&Object.values(S.skillReached).some(level=>level>=2);
 const moodAvailable=()=>S.echoLifetime>=100;
 // род: G('сделала','сделал')
 const G=(f,m)=>S&&S.profile&&S.profile.sex==='m'?m:f;
@@ -728,8 +761,13 @@ function settleSkillEcho(id){
  if(current.k<=reached)return 0;
  let earned=0;
  for(let n=reached+1;n<=current.k;n++)earned+=skillCost(n);
+ const first=!firstEchoUnlocked();
  S.skillReached[id]=current.k;
  S.echoLifetime+=earned;
+ if(first&&S.onb>=2){
+  const profile=S;
+  setTimeout(()=>{if(S===profile&&firstEchoUnlocked()&&lvl(statPts(id),skillCost).k>=current.k)showFirstEchoGuide(id,current.k,earned)},350);
+ }
  return earned;
 }
 const echoAmount=n=>gameIcon('echo')+' '+n+' Эхо';
@@ -780,13 +818,13 @@ function add(e,quiet){
  }
  if(e.dh){const T=today(),wk=monday(),dl=S.log.filter(x=>x.dh&&x.date===T).reduce((a,x)=>a+x.dh,0),wl=S.log.filter(x=>x.dh>0&&x.date>=wk).reduce((a,x)=>a+x.dh,0);
   e.dh=e.dh>0?Math.max(0,Math.min(e.dh,HPCAP.dayUp-Math.max(0,dl),HPCAP.weekUp-wl)):Math.min(0,Math.max(e.dh,HPCAP.dayDown-Math.min(0,dl)));e.dh=Math.round(e.dh*100)/100;if(!e.dh)delete e.dh}
- const lvB=charLv(),sB=e.stat?lvl(statPts(e.stat)).k:0;e.id=uid();e.ts=Date.now();e.date=e.date||today();e.xp=+e.xp||0;e.m=+e.m||0;e.coins=e.coins!=null?+e.coins:e.xp;S.log.push(e);let released=0;if(!CM){if(personalEdition())S.echoLifetime+=e.echoCredit??Math.max(0,e.xp);else released=settleSkillEcho(e.stat);save()}renderAll();
+ const hadFirstEcho=firstEchoUnlocked(),lvB=charLv(),sB=e.stat?lvl(statPts(e.stat)).k:0;e.id=uid();e.ts=Date.now();e.date=e.date||today();e.xp=+e.xp||0;e.m=+e.m||0;e.coins=e.coins!=null?+e.coins:e.xp;S.log.push(e);let released=0;if(!CM){if(personalEdition())S.echoLifetime+=e.echoCredit??Math.max(0,e.xp);else released=settleSkillEcho(e.stat);save()}renderAll();
  const sA=e.stat?lvl(statPts(e.stat)).k:0,st=statById(e.stat);
- if(released)toast('В Поток Эхо поступило '+released+' Эхо',()=>remove(e.id));
+ if(released)toast('В Поток Эхо поступило '+released+' Эхо'+(!hadFirstEcho&&firstEchoUnlocked()?' · открылась история «Первое эхо»':''),()=>remove(e.id));
  else if(!quiet)toast((e.coins<0?'':'+'+e.xp+' Эхо · ')+(e.dh?'здоровье '+(e.dh>0?'+':'')+e.dh+' · ':'')+(sA>sB&&st?st.n+': уровень '+sL(sA+trOff(st.id))+'! ':pick(PRAISEF())),()=>{remove(e.id)});
  const lvA=charLv();if(!CM&&personalEdition()&&lvA>lvB)setTimeout(()=>levelUp(lvA),400);
  return e}
-function remove(id){const i=S.log.findIndex(x=>x.id===id);if(i>=0){const [entry]=S.log.splice(i,1);const event=entry.ev&&S.events.find(x=>x.id===entry.ev);if(event)event.done=false;save();renderAll()}}
+function remove(id){const i=S.log.findIndex(x=>x.id===id);if(i>=0){const [entry]=S.log.splice(i,1);const event=entry.ev&&S.events.find(x=>x.id===entry.ev);if(event)event.done=false;reopenIncompleteGoal(entry.q);save();renderAll()}}
 function levelUp(n){$('lvN').textContent=n;const it=WEAR.filter(w=>w.lv===n),r=S.lvRew[n];$('lvT').textContent=[r?'🎁 Награда: '+r:'',it.length?'Открыто в гардеробе: '+it.map(w=>w.e+' '+w.t).join(', '):''].filter(Boolean).join(' · ')||'Персонаж стал сильнее. Так держать.';$('lvup').hidden=false}
 $('lvOk').onclick=()=>{$('lvup').hidden=true;setTimeout(checkUnl,250)};
 
@@ -888,7 +926,7 @@ function drawPic(){
  const familiar=$('portraitFamiliar');
  familiar.hidden=!hero||!personalEdition();
  $('legacyWardrobe').hidden=!!hero||!personalEdition();
- const theme=CM&&!personalEdition()?'observatory':heroThemes.get(S.profile.hero);
+ const theme=heroThemes.get(S.profile.hero);
  if(theme)document.body.dataset.theme=theme;else delete document.body.dataset.theme;
  const navHero=document.querySelector('#tabs [data-go="me"] span');
  if(navHero.dataset.symbol!==(theme||'me')){navHero.dataset.symbol=theme||'me';navHero.innerHTML=gameIcon(theme||'me')}
@@ -923,8 +961,14 @@ function renderMe(){
  $('hLvl').textContent='ур. '+lv;$('pLvl').textContent=lv;
  $('hCoins').hidden=!personalEdition();$('hCoins').textContent='🪙 '+coins();
  const threads=threadBalance();$('hThreads').hidden=!threads;$('hThreads').innerHTML=gameIcon('thread')+' '+threads+' '+pl(threads,['Нить','Нити','Нитей']);
+ $('profileOpen').hidden=personalEdition();
+ $('profileName').textContent=P.name;
+ $('profileRace').textContent=P.race||'';
+ $('chroniclesOpen').disabled=!firstEchoUnlocked();
+ $('chroniclesHint').textContent=firstEchoUnlocked()?(S.firstEchoRead?'Главы об Изе':'Доступна новая глава'):'Откроются при первом повышении навыка';
+ $('storyUnread').hidden=!!S.firstEchoRead;
  $('hEcho').hidden=personalEdition();const available=personalEdition()?S.echoLifetime:availableEcho();
- $('hEcho').innerHTML=echoAmount(available);$('hEcho').setAttribute('aria-label','Доступно: '+available+' Эхо из '+S.echoLifetime+' заработанных');
+ $('hEcho').innerHTML=gameIcon('echo')+' <span id="echoCounter">'+available+'</span> Эхо';$('hEcho').setAttribute('aria-label','Доступно: '+available+' Эхо из '+S.echoLifetime+' заработанных');
  $('hEcho').dataset.hint='Поток Эхо. За всё время '+S.echoLifetime+' Эхо.';
  $('traitsHeading').hidden=$('traitsCards').hidden=!personalEdition();
  const old=personalEdition(),ready=heroById.has(P.hero),maxed=lv>=HERO_MAX,price=HERO_STEP_PRICE[lv+1];
@@ -971,6 +1015,37 @@ function renderMe(){
  $('fxBtn').innerHTML=gameIcon('cha')+(on.length?' '+on.length+' эфф.':' Эффекты');
  renderMana();renderFeel();renderAch();drawPic();
 }
+$('storyOpen').onclick=()=>{
+ if(!firstEchoUnlocked()||CM)return;
+ const dialog=$('firstEchoStory');
+ dialog.classList.add('story-opening');
+ showStoryReading();
+ dialog.showModal();
+ $('firstEchoTitle').focus({preventScroll:true});
+};
+function showStoryReading(){
+ $('firstEchoStory').classList.add('story-reading-mode');
+ $('storyArtBack').hidden=false;
+ $('storyArtPage').hidden=true;
+ $('storyReadPage').hidden=false;
+ $('storyReadPage').scrollTop=0;
+ if(!S.firstEchoRead){S.firstEchoRead=true;save();$('storyUnread').hidden=true}
+}
+$('storyRead').onclick=()=>{
+ showStoryReading();
+ $('firstEchoTitle').focus({preventScroll:true});
+};
+$('storyArtBack').onclick=()=>{
+ $('firstEchoStory').classList.remove('story-reading-mode','story-opening');
+ $('storyArtBack').hidden=true;
+ $('storyReadPage').hidden=true;
+ $('storyArtPage').hidden=false;
+ $('storyRead').focus({preventScroll:true});
+};
+$('profileOpen').onclick=()=>go('profile');
+$('profileBack').onclick=()=>go('me');
+$('chroniclesOpen').onclick=()=>go('stories');
+$('chroniclesBack').onclick=()=>go('profile');
 $('winsMore').onclick=()=>{winsAll=!winsAll;renderMe()};
 function renderMana(){const m=mana(),pc=Math.max(0,Math.min(100,Math.round(m.left/m.max*100)));
  $('mBar').style.width=pc+'%';$('mTxt').innerHTML=gameIcon('mana')+'<span>Мана '+Math.max(0,m.left)+'/'+m.max+'</span>';
@@ -1171,7 +1246,8 @@ function threadRule(h){
 }
 function threadBalance(){
  const awards=S.threadAwards??={},until=monday(),weeks=new Map();
- if(CM)return Object.values(awards).reduce((sum,value)=>sum+value,0);
+ const goalThreads=S.quests.reduce((sum,q)=>sum+(q.closed&&q.kind!=='psych'?goalThreadCount(q):0),0);
+ if(CM)return goalThreads+Object.values(awards).reduce((sum,value)=>sum+value,0);
  const rules=new Map();
  for(const h of S.habits){
   const rule=threadRule(h);
@@ -1186,10 +1262,10 @@ function threadBalance(){
   if(!h.threads&&week<S.threadExpansionWeek)continue;
   const key=h.id+':'+week;
   if(Object.hasOwn(awards,key))continue;
-  if(!weeks.has(key))weeks.set(key,{rule,entries:0,days:new Map()});
+  if(!weeks.has(key))weeks.set(key,{rule,days:new Map()});
   const tally=weeks.get(key);
-  tally.entries++;
-  if(rule.type==='daily'){
+  if(rule.type==='week')tally.days.set(entry.date,1);
+  else{
    let amount=1;
    if(h.measure)amount=Number(entry.amount)||0;
    else if(h.type==='count')amount=h.step||1;
@@ -1201,13 +1277,13 @@ function threadBalance(){
  for(const [key,tally] of weeks){
   const {rule}=tally,h=rule.h;
   const dailyTarget=h.measure==='read'?10:h.type==='count'?h.target||1:1;
-  const count=rule.type==='week'?tally.entries:[...tally.days.values()].filter(n=>n>=dailyTarget).length;
+  const count=rule.type==='week'?tally.days.size:[...tally.days.values()].filter(n=>n>=dailyTarget).length;
   if(count<rule.minimum)continue;
   awards[key]=Math.min(3,count);
   changed=true;
  }
  if(changed)save();
- return Object.values(awards).reduce((sum,value)=>sum+value,0);
+ return goalThreads+Object.values(awards).reduce((sum,value)=>sum+value,0);
 }
 const stepsReward=h=>h.target<10000?10:20;
 function syncStepReward(h,events){
@@ -1565,6 +1641,7 @@ function evToggle(id){
  if(x.done){
   x.done=false;
   S.log=S.log.filter(v=>v.ev!==x.id);
+  reopenIncompleteGoal(x.q);
   save();renderAll();return true;
  }
  if(x.q&&S.log.some(entry=>entry.q===x.q&&entry.k===x.k&&entry.ev!==x.id)){toast('Этот шаг уже отмечен в цели.');return false}
@@ -1737,7 +1814,7 @@ function openEv(id,preset){
   <label><input type="checkbox" id="eAll"${d.allDay?' checked':''}>${gameIcon('clock')}<span>Весь день</span></label>
  </div>
  <div class="event-datetime">
-  <label class="note editor-field event-date">Дата<span class="date-input"><input type="date" id="eD" value="${esc(d.date)}"${d.done?' max="'+today()+'"':''}><span class="date-symbol">${gameIcon('cal')}</span></span></label>
+  <label class="note editor-field event-date">Дата<span class="date-input"><input type="date" id="eD" value="${esc(d.date)}"${d.done?' max="'+today()+'"':''}${!x?' min="'+today()+'"':''}><span class="date-symbol">${gameIcon('cal')}</span></span></label>
   <label class="note editor-field" data-tm="1"${d.allDay?' hidden':''}>Начало<span class="date-input"><input type="time" id="eS" step="900" value="${esc(d.start)}"><span class="date-symbol">${gameIcon('clock')}</span></span></label>
   <label class="note editor-field" data-tm="1"${d.allDay?' hidden':''}>Конец<span class="date-input"><input type="time" id="eE" step="900" value="${esc(d.end)}"><span class="date-symbol">${gameIcon('clock')}</span></span></label>
  </div>
@@ -1793,7 +1870,7 @@ $('evEd').addEventListener('click',e=>{
   save();$('evEd').hidden=true;cDay=d.date;cRef=d.date;renderAll();
  }
  if(b.dataset.evd){if(evToggle(evDraft.id))$('evEd').hidden=true}
- if(b.dataset.evdel){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Точно удалить?';return}const item=calendarItem(evDraft.id);if(!item)return;if(item.id.startsWith('daily:')){const h=S.habits.find(h=>h.id===item.habit);if(h)(h.calendarSkip??=[]).push(item.id.slice(-10))}S.events=S.events.filter(v=>v.id!==item.id);S.log=S.log.filter(v=>v.ev!==item.id&&v.id!==item.logId);save();$('evEd').hidden=true;renderAll()}
+ if(b.dataset.evdel){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Точно удалить?';return}const item=calendarItem(evDraft.id);if(!item)return;if(item.id.startsWith('daily:')){const h=S.habits.find(h=>h.id===item.habit);if(h)(h.calendarSkip??=[]).push(item.id.slice(-10))}S.events=S.events.filter(v=>v.id!==item.id);S.log=S.log.filter(v=>v.ev!==item.id&&v.id!==item.logId);reopenIncompleteGoal(item.q);save();$('evEd').hidden=true;renderAll()}
 });
 // панель дня
 function renderDayP(days){
@@ -1850,6 +1927,21 @@ function renderStatsTab(){
 // ===== квесты =====
 let openQ=new Set(),sureX='';
 const qStepDone=(q,i)=>S.log.some(e=>e.q===q.id&&e.k===q.steps[i].id);
+function goalThreadCount(q){
+ const datesByStep=new Map(),steps=new Set(q.steps.map(step=>step.id));
+ for(const entry of S.log){
+  if(entry.q!==q.id||!steps.has(entry.k)||!entry.date||entry.date>today())continue;
+  const first=datesByStep.get(entry.k);
+  if(!first||entry.date<first)datesByStep.set(entry.k,entry.date);
+ }
+ return new Set(datesByStep.values()).size;
+}
+const threadLabel=count=>count+' '+pl(count,['Нить','Нити','Нитей']);
+function reopenIncompleteGoal(id){
+ if(!id)return;
+ const goal=S.quests.find(q=>q.id===id&&q.closed&&q.kind!=='psych');
+ if(goal?.steps.some((step,index)=>!qStepDone(goal,index)))delete goal.closed;
+}
 
 function stepCtl(q,i,n){return `<span class="mv"><button class="x" data-a="up" data-q="${esc(q.id)}" data-i="${i}" aria-label="Поднять шаг"${i===0?' disabled':''}>${gameIcon('up')}</button><button class="x" data-a="down" data-q="${esc(q.id)}" data-i="${i}" aria-label="Опустить шаг"${i===n-1?' disabled':''}>${gameIcon('chevron')}</button><button class="x${sureX===q.id+':'+i?' sure':''}" data-a="delstep" data-q="${esc(q.id)}" data-i="${i}" aria-label="Удалить шаг">${sureX===q.id+':'+i?'точно?':gameIcon('close')}</button></span>`}
 function addRow(q){
@@ -1868,7 +1960,7 @@ function renderQuests(){
   const jarSum=q.jar?q.jar.items.reduce((a,x)=>a+(+x.sum||0),0):0;
   return `<div class="quest"><button class="qh" data-q="${esc(q.id)}" aria-expanded="${op}"><span class="e">${gameIcon('target')}</span><h3>${esc(q.t)}${q.due?`<div class="note" style="font-weight:600">${esc(q.due)}</div>`:''}</h3><span class="pr">${d}/${n}</span><span class="goal-toggle">${op?'Свернуть':'Развернуть'} ${gameIcon(op?'up':'chevron')}</span></button>
   <div class="qbar"><i style="width:${n?Math.round(d/n*100):0}%;background:var(--mint)"></i></div>
-  ${op?`${q.condition?`<p class="note goal-condition">Цель выполнена, когда: ${esc(q.condition)}</p>`:''}${suggestNext?`<button class="btn small ghost goal-next" data-a="plan" data-q="${esc(q.id)}" data-i="${nextIndex}">${gameIcon('cal')} Запланировать следующий шаг</button>`:''}<ul class="steps">${q.steps.map((s,i)=>{const dn=qStepDone(q,i);return `<li class="${dn?'dn':''}"><button class="chk" data-a="step" data-q="${esc(q.id)}" data-i="${i}" aria-pressed="${dn}" aria-label="${esc(s.t)}">${dn?gameIcon('check'):''}</button><span class="st">${esc(s.t)}${(()=>{const plan=S.events.find(e=>e.q===q.id&&e.k===s.id);return plan&&!dn?'<small class="note goal-step-date">'+gameIcon('cal')+' '+ddmm(plan.date)+'</small>':''})()}</span>${!dn&&!S.events.some(e=>e.q===q.id&&e.k===s.id)?`<button class="btn small ghost" data-a="plan" data-q="${esc(q.id)}" data-i="${i}" aria-label="Запланировать шаг">${gameIcon('cal')}</button>`:''}${stepCtl(q,i,n)}</li>`}).join('')}</ul>
+  ${op?`${q.condition?`<p class="note goal-condition">Цель выполнена, когда: ${esc(q.condition)}</p>`:''}${d?`<p class="note goal-threads">${gameIcon('thread')} ${threadLabel(goalThreadCount(q))} при завершении цели</p>`:''}${suggestNext?`<button class="btn small ghost goal-next" data-a="plan" data-q="${esc(q.id)}" data-i="${nextIndex}">${gameIcon('cal')} Запланировать следующий шаг</button>`:''}<ul class="steps">${q.steps.map((s,i)=>{const dn=qStepDone(q,i);return `<li class="${dn?'dn':''}"><button class="chk" data-a="step" data-q="${esc(q.id)}" data-i="${i}" aria-pressed="${dn}" aria-label="${esc(s.t)}">${dn?gameIcon('check'):''}</button><span class="st">${esc(s.t)}${(()=>{const plan=S.events.find(e=>e.q===q.id&&e.k===s.id);return plan&&!dn?'<small class="note goal-step-date">'+gameIcon('cal')+' '+ddmm(plan.date)+'</small>':''})()}</span>${!dn&&!S.events.some(e=>e.q===q.id&&e.k===s.id)?`<button class="btn small ghost" data-a="plan" data-q="${esc(q.id)}" data-i="${i}" aria-label="Запланировать шаг">${gameIcon('cal')}</button>`:''}${stepCtl(q,i,n)}</li>`}).join('')}</ul>
   <details class="goal-step-editor"><summary>${gameIcon('plus')} Добавить шаг</summary><p class="note">Один шаг должен помещаться в один день.</p>${addRow(q,'Новый шаг')}</details>
   ${q.jar?`<div class="jar priv"><div class="row" style="justify-content:space-between"><b>${gameIcon('jar')} Копилка</b><span>${jarSum}${q.jar.target?' из '+q.jar.target:''} ${esc(q.jar.cur||'')}</span></div>${q.jar.target?`<div class="qbar"><i style="width:${Math.min(100,Math.round(jarSum/q.jar.target*100))}%"></i></div>`:''}
    <div class="row"><input type="number" id="js-${esc(q.id)}" placeholder="${G('Сколько отложила','Сколько отложил')}" min="0" inputmode="decimal" style="flex:1"><button class="btn small mint" data-a="jar" data-q="${esc(q.id)}">${G('Отложила','Отложил')}</button></div>
@@ -1879,7 +1971,7 @@ function renderQuests(){
 function qClick(e){
  const b=e.target.closest('[data-q]');if(!b)return;const q=S.quests.find(x=>x.id===b.dataset.q);if(!q)return;const a=b.dataset.a,i=+b.dataset.i;
  if(!a){openQ.has(q.id)?openQ.delete(q.id):openQ.add(q.id);sureX='';renderQuests();return}
- if(a==='plan'){const step=q.steps[i];if(step)openEv(null,{t:step.t,stat:q.stat||'',q:q.id,k:step.id,xp:10,m:10});return}
+ if(a==='plan'){const step=q.steps[i];if(step)openEv(null,{t:step.t,date:today(),allDay:true,stat:q.stat||'',q:q.id,k:step.id,xp:10,m:10});return}
  if(a==='step'){const s=q.steps[i];const planned=S.events.find(x=>x.q===q.id&&x.k===s.id);if(planned){evToggle(planned.id);return}const ex=S.log.find(x=>x.q===q.id&&x.k===s.id);if(ex){remove(ex.id);return}add({q:q.id,k:s.id,t:s.t,stat:q.stat||null,dh:q.stat==='hp'?0.2:undefined,xp:10,m:10})}
  else if(a==='rep'){const s=q.steps[i];add({q:q.id,k:s.id,t:(q.e||'🌗')+' '+s.t,stat:q.stat||'brave',xp:15,m:15})}
  else if(a==='addstep'){const inp=$('ns-'+q.id);const t=inp&&inp.value.trim();if(!t)return;q.steps.push({id:uid(),t});save();renderQuests();$('ns-'+q.id).closest('details').open=true;$('ns-'+q.id).focus()}
@@ -1887,7 +1979,7 @@ function qClick(e){
  else if(a==='delstep'){const k=q.id+':'+i;if(sureX!==k){sureX=k;renderQuests();return}const s=q.steps[i];S.log=S.log.filter(x=>!(x.q===q.id&&x.k===s.id));q.steps.splice(i,1);sureX='';save();renderAll()}
  else if(a==='jar'){const v=parseFloat(String($('js-'+q.id).value).replace(',','.'));if(!(v>0))return;q.jar.items.push({date:today(),sum:Math.round(v*100)/100});add({q:q.id,t:'🫙 '+G('Отложила','Отложил')+' на «'+q.t+'»',stat:'gold',xp:10})}
  else if(a==='jart'){const v=parseFloat(String($('jt-'+q.id).value).replace(',','.'));q.jar.target=v>0?Math.round(v):0;save();renderQuests()}
- else if(a==='close'){if(!q.steps.length||!q.steps.every((step,index)=>qStepDone(q,index)))return;const k='c:'+q.id;if(sureX!==k){sureX=k;renderQuests();return}q.closed=today();sureX='';openQ.delete(q.id);save();renderAll();toast('🏆 Ачивка: '+q.t,()=>{delete q.closed;save();renderAll()})}
+ else if(a==='close'){if(!q.steps.length||!q.steps.every((step,index)=>qStepDone(q,index)))return;const k='c:'+q.id;if(sureX!==k){sureX=k;renderQuests();return}q.closed=today();sureX='';openQ.delete(q.id);save();renderAll();toast('Цель выполнена · '+threadLabel(goalThreadCount(q)),()=>{delete q.closed;save();renderAll()})}
  else if(a==='delq'){const k='q:'+q.id;if(sureX!==k){sureX=k;renderQuests();return}S.quests=S.quests.filter(x=>x!==q);sureX='';save();renderAll()}
 }
 $('goals').addEventListener('click',qClick);
@@ -2063,11 +2155,12 @@ $('setBox').addEventListener('click',e=>{
 });
 
 // ===== вкладки =====
-const TABS=['me','day','cal','quests','shop','body','set'];
+const heroPages=['profile','stories'];
+const TABS=['me','day','cal','quests','shop','body','set',...heroPages];
 const modLocked=t=>!!S&&t!=='me'&&t!=='set'&&(t!=='cal'||personalEdition())&&!(t==='day'&&S.onb>=2)&&!(S.unl||[]).includes(t);
-const modOn=t=>(t!=='shop'||personalEdition())&&(!S||((!S.mods||S.mods[t]!==0)&&!modLocked(t)));
+const modOn=t=>heroPages.includes(t)?!personalEdition()&&(t!=='stories'||firstEchoUnlocked()):(t!=='shop'||personalEdition())&&(!S||((!S.mods||S.mods[t]!==0)&&!modLocked(t)));
 function applyMods(){document.querySelectorAll('#tabs button').forEach(b=>{b.hidden=!modOn(b.dataset.go)});const cur=(document.querySelector('[data-tab]:not([hidden])')||{}).dataset;if(cur&&!modOn(cur.tab))go('me')}
-function go(t){if(!TABS.includes(t)||(S&&S.show&&t==='body')||!modOn(t))t='me';document.body.dataset.view=t;document.querySelectorAll('[data-tab]').forEach(s=>s.hidden=s.dataset.tab!==t);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===t?'page':'false'));try{history.replaceState(null,'','#'+t)}catch(e){}window.scrollTo(0,0);if(t==='set'){setPage=null;setItem=null;renderSet()}if(t==='cal'){cMode='month';cRef=today();cDay=null;renderCal()}}
+function go(t,still=false){if(!TABS.includes(t)||(S&&S.show&&t==='body')||!modOn(t))t='me';document.body.classList.toggle('still-page',still);document.body.dataset.view=t;document.querySelectorAll('[data-tab]').forEach(s=>s.hidden=s.dataset.tab!==t);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===(heroPages.includes(t)?'me':t)?'page':'false'));try{history.replaceState(null,'','#'+t)}catch(e){}window.scrollTo(0,0);if(t==='set'){setPage=null;setItem=null;renderSet()}if(t==='cal'){cMode='month';cRef=today();cDay=null;renderCal()}}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.go)});
 $('gear').onclick=()=>go('set');
 
@@ -2264,42 +2357,110 @@ const TOURS={
  quests:[tabStep('quests'),{t:'quests',sel:'#goals',h:'Квесты',p:'Большая цель по шагам. Закрытый квест станет ачивкой.'}],
  body:[tabStep('body'),{t:'body',sel:()=>$('wK').closest('.card'),h:'Тело',p:'Записывай вес — увидишь график. В режиме показа раздел спрятан.'}]};
 let CM=null,cmQ=[];
+function showFirstEchoGuide(id,level,earned){
+ if(!firstEchoUnlocked()||S.firstEchoRead||intro||document.querySelector('dialog[open]'))return;
+ const skill=statById(id);
+ const skillCard=()=>$('stats').querySelector('[data-st="'+CSS.escape(id)+'"]')||
+  (skill?.p&&$('stats').querySelector('[data-st="'+CSS.escape(skill.p)+'"]'))||document.querySelector('.skills-heading');
+ $('toast').classList.remove('on');
+ const steps=[
+  {t:'me',sel:skillCard,symbol:skillSymbol(skill),moment:'Уровень '+level,h:skill?'Новый уровень · '+skill.n:'Новый уровень навыка',levelReward:true,
+   p:'Твои дела развили этот навык. За новый уровень Эхо поступает в Поток.'},
+  {t:'me',sel:'#hEcho',symbol:'echo',moment:'+'+earned+' Эхо',echoReward:earned,h:'Эхо в Потоке',
+   p:'Из Потока ты можешь передать Эхо выбранному герою.',next:'К профилю'},
+  {t:'profile',sel:'#chroniclesOpen',symbol:'int',h:'Открылись Хроники мира',
+   p:'Здесь открываются главы об Изе. У каждого героя есть свой раздел для личных историй.',next:'Открыть Хроники'},
+  {t:'stories',sel:'#storyOpen',symbol:'int',h:'Первая глава',p:'«Первое эхо» уже открыто. К нему можно вернуться в любое время.',next:'Читать',finish:()=>$('storyOpen').click()}
+ ];
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(reduced||!document.startViewTransition||document.body.dataset.view==='me'){coach(steps);return}
+ const profile=S,root=document.documentElement;
+ root.classList.add('skill-transition');
+ const transition=document.startViewTransition(()=>{if(S===profile)coach(steps)});
+ transition.finished.finally(()=>root.classList.remove('skill-transition')).catch(console.error);
+}
 const cmTxt=v=>typeof v==='function'?v():v;
 function cmEls(st){const s=typeof st.sel==='function'?st.sel():st.sel;return (Array.isArray(s)?s:[s]).map(x=>typeof x==='string'?document.querySelector(x):x).filter(Boolean)}
 const SNAPK=['log','feel','bought','events','ach'];
 function coach(steps){if(CM){cmQ.push(steps);return}CM={steps,i:0,snap:JSON.stringify(SNAPK.map(k=>S[k]))};$('cmGuide').hidden=personalEdition();$('cmGuide').innerHTML=gameIcon('observatory')+' Астра';drawPic();if(steps===CORE)renderDay();cmShow()}
-function cmShow(){const st=CM.steps[CM.i];if(st.if&&!st.if()){cmNext();return}
+function animateEchoDeposit(earned,delay){
+ const counter=$('echoCounter'),pill=$('hEcho'),moment=$('cmMoment');
+ const total=availableEcho(),from=Math.max(0,total-earned);
+ counter.textContent=from;
+ let flight,token,landing,frame;
+ const timer=setTimeout(()=>{
+  const source=moment.getBoundingClientRect(),destination=pill.getBoundingClientRect();
+  token=document.createElement('span');token.className='echo-in-flight';token.setAttribute('aria-hidden','true');
+  token.innerHTML=gameIcon('echo')+' +'+earned;
+  $('cm').append(token);
+  token.style.left=source.left+source.width/2+'px';
+  token.style.top=source.top+source.height/2+'px';
+  const x=destination.left+destination.width/2-source.left-source.width/2;
+  const y=destination.top+destination.height/2-source.top-source.height/2;
+  flight=token.animate([
+   {transform:'translate(-50%,-50%) scale(.85)',opacity:0},
+   {transform:'translate(-50%,calc(-50% - 10px)) scale(1.1)',opacity:1,offset:.22},
+   {transform:`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) scale(.45)`,opacity:.8}
+  ],{duration:620,easing:'cubic-bezier(.36,.06,.35,1)',fill:'forwards'});
+  flight.onfinish=()=>{
+   token.remove();
+   landing=pill.animate([{transform:'scale(1)'},{transform:'scale(1.15)',filter:'brightness(1.3)',offset:.42},{transform:'scale(1)'}],{duration:390,easing:'ease-out'});
+   const start=performance.now();
+   function count(now){
+    const progress=Math.min(1,(now-start)/410);
+    counter.textContent=from+Math.round((total-from)*(1-(1-progress)**2));
+    if(progress<1)frame=requestAnimationFrame(count);
+   }
+   frame=requestAnimationFrame(count);
+  };
+ },delay);
+ return ()=>{
+  clearTimeout(timer);cancelAnimationFrame(frame);
+  if(flight){flight.onfinish=null;flight.cancel()}
+  landing?.cancel();token?.remove();counter.textContent=availableEcho();
+ };
+}
+function cmShow(){CM.rewardCleanup?.();CM.rewardCleanup=null;const st=CM.steps[CM.i];if(st.if&&!st.if()){cmNext();return}
  if(st.unl&&!S.unl.includes(st.unl)){S.unl.push(st.unl);save();applyMods()}
- if(st.t&&document.querySelector('[data-tab]:not([hidden])')?.dataset.tab!==st.t)go(st.t);
+ if(st.t&&document.querySelector('[data-tab]:not([hidden])')?.dataset.tab!==st.t)go(st.t,!!st.levelReward);
  const els=cmEls(st);if(!els.length){cmNext();return}
  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const q=els[0].getBoundingClientRect(),header=document.querySelector('.top').getBoundingClientRect();
  const needsScroll=q.top<Math.max(9,header.bottom+9)||q.bottom>innerHeight-130;
- if(needsScroll)els[0].scrollIntoView({block:'center',behavior:reduced?'instant':'smooth'});
+ if(needsScroll)els[0].scrollIntoView({block:'center',behavior:reduced||st.levelReward?'instant':'smooth'});
  const B=$('cmB'),H=$('cmH'),last=CM.i===CM.steps.length-1;
+ const moment=$('cmMoment');moment.hidden=!st.moment;moment.textContent=st.moment||'';
  $('cmT').innerHTML=gameIcon(st.symbol||'me')+' '+esc(cmTxt(st.h));$('cmP').textContent=cmTxt(st.p);
  $('cmN').textContent=CM.steps.length>1?(CM.i+1)+'/'+CM.steps.length:'';
- $('cmNext').hidden=st.act==='tap';$('cmNext').textContent=last?'Поехали!':'Дальше';$('cmSkip').hidden=last;
+ $('cmNext').hidden=st.act==='tap';$('cmNext').textContent=st.next||(last?'Поехали!':'Дальше');$('cmSkip').hidden=last;
  H.classList.toggle('tap',st.act==='tap');$('cm').hidden=false;
  cmPos();if(!cmRaf)cmLoop();
  CM.bubbleMotion?.cancel();CM.haloMotion?.cancel();
  if(!reduced){
-  CM.bubbleMotion=B.animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:280,delay:needsScroll?65:0,fill:'backwards',easing:'cubic-bezier(.22,1,.36,1)'});
-  CM.haloMotion=H.animate([{opacity:.48},{opacity:1}],{duration:280,easing:'ease-out'});
+  if(!st.levelReward||!document.documentElement.classList.contains('skill-transition'))CM.bubbleMotion=B.animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:280,delay:needsScroll?65:0,fill:'backwards',easing:'cubic-bezier(.22,1,.36,1)'});
+  CM.haloMotion=H.animate(st.moment?[{opacity:.5,outlineOffset:'0px'},{opacity:1,outlineOffset:'5px'},{opacity:1,outlineOffset:'0px'}]:[{opacity:.48},{opacity:1}],{duration:st.moment?760:280,easing:'ease-out'});
  }
+ CM.momentMotion?.cancel();
+ if(st.moment&&!reduced)CM.momentMotion=moment.animate([{opacity:0,transform:'translateY(9px) scale(.84)'},{opacity:1,transform:'translateY(-3px) scale(1.06)',offset:.64},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:660,delay:needsScroll?190:100,fill:'backwards',easing:'ease-out'});
+ if(st.levelReward&&!reduced){
+  const badge=els[0].querySelector('.t b');
+  const pulse=badge?.animate([{transform:'scale(1)'},{transform:'scale(1.48)',color:'var(--gold)',offset:.45},{transform:'scale(1)'}],{duration:650,delay:needsScroll?300:120,easing:'ease-out'});
+  CM.rewardCleanup=()=>pulse?.cancel();
+ }
+ if(st.echoReward&&!reduced)CM.rewardCleanup=animateEchoDeposit(st.echoReward,needsScroll?430:250);
 }
 function cmPos(){if(!CM)return;const els=cmEls(CM.steps[CM.i]);if(!els.length)return;let r={l:1e9,t:1e9,r:-1e9,b:-1e9};for(const e of els){const q=e.getBoundingClientRect();r.l=Math.min(r.l,q.left);r.t=Math.min(r.t,q.top);r.r=Math.max(r.r,q.right);r.b=Math.max(r.b,q.bottom)}
  const p=6,h=$('cmH');h.style.left=(r.l-p)+'px';h.style.top=(r.t-p)+'px';h.style.width=(r.r-r.l+2*p)+'px';h.style.height=(r.b-r.t+2*p)+'px';
  const B=$('cmB'),bh=B.offsetHeight,vh=innerHeight;let y=r.b+p+12;if(y+bh>vh-8)y=r.t-p-12-bh;if(y<8)y=Math.min(vh-bh-8,Math.max(8,r.b+p+12));B.style.top=y+'px'}
 let cmRaf=0;function cmLoop(){cmPos();cmRaf=CM?requestAnimationFrame(cmLoop):0}
-function cmNext(){if(!CM)return;if(CM.i>=CM.steps.length-1){cmEnd();return}CM.i++;cmShow()}
-function cmEnd(){const was=CM;CM=null;$('cm').hidden=true;was?.bubbleMotion?.cancel();was?.haloMotion?.cancel();drawPic();
+function cmNext(){if(!CM)return;if(CM.i>=CM.steps.length-1){const finish=CM.steps[CM.i].finish;cmEnd();finish?.();return}CM.i++;cmShow()}
+function cmEnd(){const was=CM;CM=null;$('cm').hidden=true;was?.bubbleMotion?.cancel();was?.haloMotion?.cancel();was?.momentMotion?.cancel();was?.rewardCleanup?.();drawPic();
  if(was&&was.snap){const o=JSON.parse(was.snap);let ch=false;SNAPK.forEach((k,i)=>{if(JSON.stringify(S[k])!==JSON.stringify(o[i])){S[k]=o[i];ch=true}});if(ch){save();renderAll()}}
  if(was&&was.steps===CORE){renderMe();renderDay();if(S.onb<2){S.onb=2;save();applyMods();go('day');openHabitSetup();setTimeout(checkUnl,600)}}if(cmQ.length)setTimeout(()=>coach(cmQ.shift()),300)}
 $('cmNext').onclick=cmNext;
 $('cmSkip').onclick=()=>{if(!CM)return;for(const st of CM.steps.slice(CM.i))if(st.unl&&!S.unl.includes(st.unl))S.unl.push(st.unl);save();cmEnd();applyMods()};
 // пока идёт обучение — нажимается только подсвеченное
-const cmBlock=e=>{if(!CM||e.target.closest('#cmB,#lvup,#toast,#testRestart'))return;const st=CM.steps[CM.i];if(st.act==='tap'&&cmEls(st).some(el=>el.contains(e.target))){if(e.type==='click'&&(!st.tap||e.target.closest(st.tap))&&!CM.adv){const lesson=CM,index=CM.i;CM.adv=1;setTimeout(()=>{if(CM===lesson&&CM.i===index){CM.adv=0;cmNext()}},220)}return}e.preventDefault();e.stopPropagation()};
+const cmBlock=e=>{if(!CM||e.target.closest('#cmB,#lvup,#toast,#testRestart'))return;const st=CM.steps[CM.i];if((st.act==='tap'||st.finish)&&cmEls(st).some(el=>el.contains(e.target))){if(e.type==='click'&&(!st.tap||e.target.closest(st.tap))&&!CM.adv){const lesson=CM,index=CM.i;CM.adv=1;setTimeout(()=>{if(CM===lesson&&CM.i===index){CM.adv=0;cmNext()}},220)}return}e.preventDefault();e.stopPropagation()};
 ['click','pointerdown','touchstart'].forEach(t=>document.addEventListener(t,cmBlock,{capture:true,passive:false}));
 // разделы по уровням
 const cmQd=new Set();
@@ -2335,8 +2496,12 @@ function renderAll(skipSet){applyMods();applyGender();renderMe();renderDay();ren
  $('testRestart').innerHTML=gameIcon('reset');
  $('dManaLabel').innerHTML=gameIcon('mana')+' Мана';
  for(const button of $('tabs').querySelectorAll('[data-go]'))button.querySelector('span').innerHTML=gameIcon(button.dataset.go);
- $('sChangeHero').innerHTML=gameIcon('switch')+' Сменить героя';
+ $('sChangeHero').innerHTML=gameIcon('switch')+' Сменить';
+ $('profileOpen').innerHTML=gameIcon('me')+' Профиль';
+ $('chroniclesIcon').innerHTML=gameIcon('int');
  $('achLabel').innerHTML=gameIcon('badge')+' Ачивки';
+ $('storyIcon').innerHTML=gameIcon('int');
+ $('storyClose').innerHTML=gameIcon('close');
  $('gear').innerHTML=gameIcon('gear');
  $('sReset').innerHTML=gameIcon('trash')+' Начать заново';
  $('goalEditorTitle').innerHTML=gameIcon('target')+' Новая цель';

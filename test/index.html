@@ -39,7 +39,7 @@
 </script>
 <link rel="stylesheet" href="hero-art.css">
 <link rel="stylesheet" href="game-intro.css">
-<link rel="stylesheet" href="themes.css?v=48">
+<link rel="stylesheet" href="themes.css?v=49">
 <style>
 /* Иза v2: тёмный минимализм, пастельные акценты. Всё настраивается во вкладке «Настройка». */
 :root{--bg:#15171c;--panel:#1d2027;--panel2:#252932;--line:#2f3440;--ink:#eef1f6;--mute:#98a1b3;--blue:#8ec5ff;--mint:#9be3c0;--pink:#f6a5c0;--gold:#f5d76e;--bad:#c9a0ff;--H:44px}
@@ -511,13 +511,13 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
 <div id="cm" hidden><div class="cmh" id="cmH"></div><div class="cmb" id="cmB" role="dialog" aria-live="polite"><span id="cmGuide" hidden></span><span id="cmMoment" hidden></span><b id="cmT"></b><div id="cmP"></div><div class="row"><span class="note" id="cmN"></span><button class="x" id="cmSkip" style="margin-left:auto">пропустить</button><button class="btn small" id="cmNext">Дальше</button></div></div></div>
 <dialog id="habitSetup" class="card setup-dialog" aria-labelledby="setupTitle"><form id="setupForm"></form></dialog>
 <dialog id="firstEchoStory" class="card story-dialog" aria-label="Первое эхо">
+ <img class="story-background" src="assets/first-echo.webp" width="900" height="1200" alt="На старом мосту от ладони путника тянется золотая нить, а по камням расходятся световые круги" decoding="async">
+ <button type="button" class="btn ghost" id="storyArtBack">Иллюстрация</button>
  <form method="dialog" class="story-close"><button type="submit" id="storyClose" class="icon-btn" aria-label="Закрыть"></button></form>
- <div class="story-art-page" id="storyArtPage">
-  <img src="assets/first-echo.webp" width="900" height="1200" alt="На старом мосту от ладони путника тянется золотая нить, а по камням расходятся световые круги" decoding="async">
+ <div class="story-art-page" id="storyArtPage" hidden>
   <div class="story-art-footer"><button class="btn mint" id="storyRead" type="button">Читать историю</button></div>
  </div>
  <article class="story-reading" id="storyReadPage" hidden>
-  <button type="button" class="btn ghost" id="storyArtBack">‹ Иллюстрация</button>
   <div class="story-text">
    <h2 id="firstEchoTitle" tabindex="-1">Первое эхо</h2>
    <p>За старой аркой начинался мост. Путник видел только первые несколько плит. Остальные уже забрал туман.</p>
@@ -1018,19 +1018,26 @@ function renderMe(){
 $('storyOpen').onclick=()=>{
  if(!firstEchoUnlocked()||CM)return;
  const dialog=$('firstEchoStory');
- $('storyArtPage').hidden=false;
- $('storyReadPage').hidden=true;
+ dialog.classList.add('story-opening');
+ showStoryReading();
  dialog.showModal();
- $('storyRead').focus({preventScroll:true});
+ $('firstEchoTitle').focus({preventScroll:true});
 };
-$('storyRead').onclick=()=>{
+function showStoryReading(){
+ $('firstEchoStory').classList.add('story-reading-mode');
+ $('storyArtBack').hidden=false;
  $('storyArtPage').hidden=true;
  $('storyReadPage').hidden=false;
  $('storyReadPage').scrollTop=0;
- $('firstEchoTitle').focus({preventScroll:true});
  if(!S.firstEchoRead){S.firstEchoRead=true;save();$('storyUnread').hidden=true}
+}
+$('storyRead').onclick=()=>{
+ showStoryReading();
+ $('firstEchoTitle').focus({preventScroll:true});
 };
 $('storyArtBack').onclick=()=>{
+ $('firstEchoStory').classList.remove('story-reading-mode','story-opening');
+ $('storyArtBack').hidden=true;
  $('storyReadPage').hidden=true;
  $('storyArtPage').hidden=false;
  $('storyRead').focus({preventScroll:true});

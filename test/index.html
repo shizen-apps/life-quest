@@ -511,9 +511,9 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
 <div id="cm" hidden><div class="cmh" id="cmH"></div><div class="cmb" id="cmB" role="dialog" aria-live="polite"><span id="cmGuide" hidden></span><span id="cmMoment" hidden></span><b id="cmT"></b><div id="cmP"></div><div class="row"><span class="note" id="cmN"></span><button class="x" id="cmSkip" style="margin-left:auto">пропустить</button><button class="btn small" id="cmNext">Дальше</button></div></div></div>
 <dialog id="habitSetup" class="card setup-dialog" aria-labelledby="setupTitle"><form id="setupForm"></form></dialog>
 <dialog id="firstEchoStory" class="card story-dialog" aria-labelledby="firstEchoTitle">
- <img src="assets/observatory-dawn.webp" alt="Обсерватория над облаками" loading="lazy" decoding="async">
+ <div class="story-illustration"><img src="assets/observatory-dawn.webp" alt="Обсерватория над облаками" decoding="async"></div>
  <div class="story-text">
-  <h2 id="firstEchoTitle">Первое эхо</h2>
+  <h2 id="firstEchoTitle" tabindex="-1" autofocus>Первое эхо</h2>
   <p>В Изе говорят: что отдашь, то вернётся тебе вдвойне.</p>
   <p>Когда носитель решается на важный шаг, на который ему долго не хватало смелости, часть его маны уходит в мир. Иза отзывается: сила возвращается к тому, кто её отдал, уже в виде Эха.</p>
   <p>Эхо приходит неровно. Одни слышат его ясно, другие едва улавливают. Те, кому оно не досталось, чаще всего винят невезение. Мало кто знает, что мир отвечает на то, что ему отдали.</p>
@@ -1016,6 +1016,7 @@ $('storyOpen').onclick=()=>{
  const dialog=$('firstEchoStory');
  dialog.classList.toggle('story-first-reveal',!S.firstEchoRead);
  dialog.showModal();
+ dialog.scrollTop=0;
  if(!S.firstEchoRead){S.firstEchoRead=true;save();$('storyUnread').hidden=true}
 };
 $('profileOpen').onclick=()=>go('profile');
@@ -2130,7 +2131,7 @@ const TABS=['me','day','cal','quests','shop','body','set',...heroPages];
 const modLocked=t=>!!S&&t!=='me'&&t!=='set'&&(t!=='cal'||personalEdition())&&!(t==='day'&&S.onb>=2)&&!(S.unl||[]).includes(t);
 const modOn=t=>heroPages.includes(t)?!personalEdition()&&(t!=='stories'||firstEchoUnlocked()):(t!=='shop'||personalEdition())&&(!S||((!S.mods||S.mods[t]!==0)&&!modLocked(t)));
 function applyMods(){document.querySelectorAll('#tabs button').forEach(b=>{b.hidden=!modOn(b.dataset.go)});const cur=(document.querySelector('[data-tab]:not([hidden])')||{}).dataset;if(cur&&!modOn(cur.tab))go('me')}
-function go(t){if(!TABS.includes(t)||(S&&S.show&&t==='body')||!modOn(t))t='me';document.body.dataset.view=t;document.querySelectorAll('[data-tab]').forEach(s=>s.hidden=s.dataset.tab!==t);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===(heroPages.includes(t)?'me':t)?'page':'false'));try{history.replaceState(null,'','#'+t)}catch(e){}window.scrollTo(0,0);if(t==='set'){setPage=null;setItem=null;renderSet()}if(t==='cal'){cMode='month';cRef=today();cDay=null;renderCal()}}
+function go(t,still=false){if(!TABS.includes(t)||(S&&S.show&&t==='body')||!modOn(t))t='me';document.body.classList.toggle('still-page',still);document.body.dataset.view=t;document.querySelectorAll('[data-tab]').forEach(s=>s.hidden=s.dataset.tab!==t);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===(heroPages.includes(t)?'me':t)?'page':'false'));try{history.replaceState(null,'','#'+t)}catch(e){}window.scrollTo(0,0);if(t==='set'){setPage=null;setItem=null;renderSet()}if(t==='cal'){cMode='month';cRef=today();cDay=null;renderCal()}}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.go)});
 $('gear').onclick=()=>go('set');
 
@@ -2333,7 +2334,7 @@ function showFirstEchoGuide(id,level,earned){
  const skillCard=()=>$('stats').querySelector('[data-st="'+CSS.escape(id)+'"]')||
   (skill?.p&&$('stats').querySelector('[data-st="'+CSS.escape(skill.p)+'"]'))||document.querySelector('.skills-heading');
  $('toast').classList.remove('on');
- coach([
+ const steps=[
   {t:'me',sel:skillCard,symbol:skillSymbol(skill),moment:'Уровень '+level,h:skill?'Новый уровень · '+skill.n:'Новый уровень навыка',levelReward:true,
    p:'Твои дела развили этот навык. За новый уровень Эхо поступает в Поток.'},
   {t:'me',sel:'#hEcho',symbol:'echo',moment:'+'+earned+' Эхо',echoReward:earned,h:'Эхо в Потоке',
@@ -2341,7 +2342,13 @@ function showFirstEchoGuide(id,level,earned){
   {t:'profile',sel:'#chroniclesOpen',symbol:'int',h:'Открылись Хроники мира',
    p:'Здесь открываются главы об Изе. У каждого героя есть свой раздел для личных историй.',next:'Открыть Хроники'},
   {t:'stories',sel:'#storyOpen',symbol:'int',h:'Первая глава',p:'«Первое эхо» уже открыто. К нему можно вернуться в любое время.',next:'Читать',finish:()=>$('storyOpen').click()}
- ]);
+ ];
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(reduced||!document.startViewTransition||document.body.dataset.view==='me'){coach(steps);return}
+ const profile=S,root=document.documentElement;
+ root.classList.add('skill-transition');
+ const transition=document.startViewTransition(()=>{if(S===profile)coach(steps)});
+ transition.finished.finally(()=>root.classList.remove('skill-transition')).catch(console.error);
 }
 const cmTxt=v=>typeof v==='function'?v():v;
 function cmEls(st){const s=typeof st.sel==='function'?st.sel():st.sel;return (Array.isArray(s)?s:[s]).map(x=>typeof x==='string'?document.querySelector(x):x).filter(Boolean)}
@@ -2386,12 +2393,12 @@ function animateEchoDeposit(earned,delay){
 }
 function cmShow(){CM.rewardCleanup?.();CM.rewardCleanup=null;const st=CM.steps[CM.i];if(st.if&&!st.if()){cmNext();return}
  if(st.unl&&!S.unl.includes(st.unl)){S.unl.push(st.unl);save();applyMods()}
- if(st.t&&document.querySelector('[data-tab]:not([hidden])')?.dataset.tab!==st.t)go(st.t);
+ if(st.t&&document.querySelector('[data-tab]:not([hidden])')?.dataset.tab!==st.t)go(st.t,!!st.levelReward);
  const els=cmEls(st);if(!els.length){cmNext();return}
  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const q=els[0].getBoundingClientRect(),header=document.querySelector('.top').getBoundingClientRect();
  const needsScroll=q.top<Math.max(9,header.bottom+9)||q.bottom>innerHeight-130;
- if(needsScroll)els[0].scrollIntoView({block:'center',behavior:reduced?'instant':'smooth'});
+ if(needsScroll)els[0].scrollIntoView({block:'center',behavior:reduced||st.levelReward?'instant':'smooth'});
  const B=$('cmB'),H=$('cmH'),last=CM.i===CM.steps.length-1;
  const moment=$('cmMoment');moment.hidden=!st.moment;moment.textContent=st.moment||'';
  $('cmT').innerHTML=gameIcon(st.symbol||'me')+' '+esc(cmTxt(st.h));$('cmP').textContent=cmTxt(st.p);
@@ -2401,7 +2408,7 @@ function cmShow(){CM.rewardCleanup?.();CM.rewardCleanup=null;const st=CM.steps[C
  cmPos();if(!cmRaf)cmLoop();
  CM.bubbleMotion?.cancel();CM.haloMotion?.cancel();
  if(!reduced){
-  CM.bubbleMotion=B.animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:280,delay:needsScroll?65:0,fill:'backwards',easing:'cubic-bezier(.22,1,.36,1)'});
+  if(!st.levelReward||!document.documentElement.classList.contains('skill-transition'))CM.bubbleMotion=B.animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:280,delay:needsScroll?65:0,fill:'backwards',easing:'cubic-bezier(.22,1,.36,1)'});
   CM.haloMotion=H.animate(st.moment?[{opacity:.5,outlineOffset:'0px'},{opacity:1,outlineOffset:'5px'},{opacity:1,outlineOffset:'0px'}]:[{opacity:.48},{opacity:1}],{duration:st.moment?760:280,easing:'ease-out'});
  }
  CM.momentMotion?.cancel();

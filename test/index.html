@@ -332,7 +332,7 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
 <header class="top" hidden><div class="wrap">
   <b id="hName"></b><span class="pill hint-icon" id="hLvl" tabindex="0" data-hint="Уровень выбранного героя. Повышается за Эхо из Потока."></span><span class="sp"></span>
   <span class="pill" id="hCoins" title="Монеты" hidden>🪙 0</span>
-  <span class="pill hint-icon" id="hThreads" tabindex="0" data-hint="За полную неделю: до 3 Нитей за дело." hidden></span><span class="pill hint-icon" id="hEcho" tabindex="0" data-hint="Свободное Эхо из уровней навыков."></span>
+  <span class="pill hint-icon" id="hThreads" tabindex="0" data-hint="Нити за недельные дела и за активные дни завершённых целей." hidden></span><span class="pill hint-icon" id="hEcho" tabindex="0" data-hint="Свободное Эхо из уровней навыков."></span>
   <button class="icon-btn testbar" id="testRestart" type="button" aria-label="Начать тест заново" title="Начать тест заново" hidden>↻</button>
   <button class="icon-btn" id="gear" aria-label="Настройка"></button>
 </div></header>
@@ -788,7 +788,7 @@ function add(e,quiet){
  else if(!quiet)toast((e.coins<0?'':'+'+e.xp+' Эхо · ')+(e.dh?'здоровье '+(e.dh>0?'+':'')+e.dh+' · ':'')+(sA>sB&&st?st.n+': уровень '+sL(sA+trOff(st.id))+'! ':pick(PRAISEF())),()=>{remove(e.id)});
  const lvA=charLv();if(!CM&&personalEdition()&&lvA>lvB)setTimeout(()=>levelUp(lvA),400);
  return e}
-function remove(id){const i=S.log.findIndex(x=>x.id===id);if(i>=0){const [entry]=S.log.splice(i,1);const event=entry.ev&&S.events.find(x=>x.id===entry.ev);if(event)event.done=false;save();renderAll()}}
+function remove(id){const i=S.log.findIndex(x=>x.id===id);if(i>=0){const [entry]=S.log.splice(i,1);const event=entry.ev&&S.events.find(x=>x.id===entry.ev);if(event)event.done=false;reopenIncompleteGoal(entry.q);save();renderAll()}}
 function levelUp(n){$('lvN').textContent=n;const it=WEAR.filter(w=>w.lv===n),r=S.lvRew[n];$('lvT').textContent=[r?'🎁 Награда: '+r:'',it.length?'Открыто в гардеробе: '+it.map(w=>w.e+' '+w.t).join(', '):''].filter(Boolean).join(' · ')||'Персонаж стал сильнее. Так держать.';$('lvup').hidden=false}
 $('lvOk').onclick=()=>{$('lvup').hidden=true;setTimeout(checkUnl,250)};
 
@@ -1165,7 +1165,8 @@ function threadRule(h){
 }
 function threadBalance(){
  const awards=S.threadAwards??={},until=monday(),weeks=new Map();
- if(CM)return Object.values(awards).reduce((sum,value)=>sum+value,0);
+ const goalThreads=S.quests.reduce((sum,q)=>sum+(q.closed&&q.kind!=='psych'?goalThreadCount(q):0),0);
+ if(CM)return goalThreads+Object.values(awards).reduce((sum,value)=>sum+value,0);
  const rules=new Map();
  for(const h of S.habits){
   const rule=threadRule(h);
@@ -1180,10 +1181,10 @@ function threadBalance(){
   if(!h.threads&&week<S.threadExpansionWeek)continue;
   const key=h.id+':'+week;
   if(Object.hasOwn(awards,key))continue;
-  if(!weeks.has(key))weeks.set(key,{rule,entries:0,days:new Map()});
+  if(!weeks.has(key))weeks.set(key,{rule,days:new Map()});
   const tally=weeks.get(key);
-  tally.entries++;
-  if(rule.type==='daily'){
+  if(rule.type==='week')tally.days.set(entry.date,1);
+  else{
    let amount=1;
    if(h.measure)amount=Number(entry.amount)||0;
    else if(h.type==='count')amount=h.step||1;
@@ -1195,13 +1196,13 @@ function threadBalance(){
  for(const [key,tally] of weeks){
   const {rule}=tally,h=rule.h;
   const dailyTarget=h.measure==='read'?10:h.type==='count'?h.target||1:1;
-  const count=rule.type==='week'?tally.entries:[...tally.days.values()].filter(n=>n>=dailyTarget).length;
+  const count=rule.type==='week'?tally.days.size:[...tally.days.values()].filter(n=>n>=dailyTarget).length;
   if(count<rule.minimum)continue;
   awards[key]=Math.min(3,count);
   changed=true;
  }
  if(changed)save();
- return Object.values(awards).reduce((sum,value)=>sum+value,0);
+ return goalThreads+Object.values(awards).reduce((sum,value)=>sum+value,0);
 }
 const stepsReward=h=>h.target<10000?10:20;
 function syncStepReward(h,events){
@@ -1560,6 +1561,7 @@ function evToggle(id){
   x.done=false;
   if(x.habit==='steady-work'){x.m=5;x.xp=x.stat?5:0}
   S.log=S.log.filter(v=>v.ev!==x.id);
+  reopenIncompleteGoal(x.q);
   save();renderAll();return true;
  }
  if(x.q&&S.log.some(entry=>entry.q===x.q&&entry.k===x.k&&entry.ev!==x.id)){toast('Этот шаг уже отмечен в цели.');return false}
@@ -1733,7 +1735,7 @@ function openEv(id,preset){
   <label><input type="checkbox" id="eAll"${d.allDay?' checked':''}>${gameIcon('clock')}<span>Весь день</span></label>
  </div>
  <div class="event-datetime">
-  <label class="note editor-field event-date">Дата<span class="date-input"><input type="date" id="eD" value="${esc(d.date)}"${d.done?' max="'+today()+'"':''}><span class="date-symbol">${gameIcon('cal')}</span></span></label>
+  <label class="note editor-field event-date">Дата<span class="date-input"><input type="date" id="eD" value="${esc(d.date)}"${d.done?' max="'+today()+'"':''}${!x?' min="'+today()+'"':''}><span class="date-symbol">${gameIcon('cal')}</span></span></label>
   <label class="note editor-field" data-tm="1"${d.allDay?' hidden':''}>Начало<span class="date-input"><input type="time" id="eS" step="900" value="${esc(d.start)}"><span class="date-symbol">${gameIcon('clock')}</span></span></label>
   <label class="note editor-field" data-tm="1"${d.allDay?' hidden':''}>Конец<span class="date-input"><input type="time" id="eE" step="900" value="${esc(d.end)}"><span class="date-symbol">${gameIcon('clock')}</span></span></label>
  </div>
@@ -1789,7 +1791,7 @@ $('evEd').addEventListener('click',e=>{
   save();$('evEd').hidden=true;cDay=d.date;cRef=d.date;renderAll();
  }
  if(b.dataset.evd){if(evToggle(evDraft.id))$('evEd').hidden=true}
- if(b.dataset.evdel){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Точно удалить?';return}const item=calendarItem(evDraft.id);if(!item)return;if(item.id.startsWith('daily:')){const h=S.habits.find(h=>h.id===item.habit);if(h)(h.calendarSkip??=[]).push(item.id.slice(-10))}S.events=S.events.filter(v=>v.id!==item.id);S.log=S.log.filter(v=>v.ev!==item.id&&v.id!==item.logId);save();$('evEd').hidden=true;renderAll()}
+ if(b.dataset.evdel){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Точно удалить?';return}const item=calendarItem(evDraft.id);if(!item)return;if(item.id.startsWith('daily:')){const h=S.habits.find(h=>h.id===item.habit);if(h)(h.calendarSkip??=[]).push(item.id.slice(-10))}S.events=S.events.filter(v=>v.id!==item.id);S.log=S.log.filter(v=>v.ev!==item.id&&v.id!==item.logId);reopenIncompleteGoal(item.q);save();$('evEd').hidden=true;renderAll()}
 });
 // панель дня
 function renderDayP(days){
@@ -1846,6 +1848,21 @@ function renderStatsTab(){
 // ===== квесты =====
 let openQ=new Set(),sureX='';
 const qStepDone=(q,i)=>S.log.some(e=>e.q===q.id&&e.k===q.steps[i].id);
+function goalThreadCount(q){
+ const datesByStep=new Map(),steps=new Set(q.steps.map(step=>step.id));
+ for(const entry of S.log){
+  if(entry.q!==q.id||!steps.has(entry.k)||!entry.date||entry.date>today())continue;
+  const first=datesByStep.get(entry.k);
+  if(!first||entry.date<first)datesByStep.set(entry.k,entry.date);
+ }
+ return new Set(datesByStep.values()).size;
+}
+const threadLabel=count=>count+' '+pl(count,['Нить','Нити','Нитей']);
+function reopenIncompleteGoal(id){
+ if(!id)return;
+ const goal=S.quests.find(q=>q.id===id&&q.closed&&q.kind!=='psych');
+ if(goal?.steps.some((step,index)=>!qStepDone(goal,index)))delete goal.closed;
+}
 
 function stepCtl(q,i,n){return `<span class="mv"><button class="x" data-a="up" data-q="${esc(q.id)}" data-i="${i}" aria-label="Поднять шаг"${i===0?' disabled':''}>${gameIcon('up')}</button><button class="x" data-a="down" data-q="${esc(q.id)}" data-i="${i}" aria-label="Опустить шаг"${i===n-1?' disabled':''}>${gameIcon('chevron')}</button><button class="x${sureX===q.id+':'+i?' sure':''}" data-a="delstep" data-q="${esc(q.id)}" data-i="${i}" aria-label="Удалить шаг">${sureX===q.id+':'+i?'точно?':gameIcon('close')}</button></span>`}
 function addRow(q){
@@ -1864,7 +1881,7 @@ function renderQuests(){
   const jarSum=q.jar?q.jar.items.reduce((a,x)=>a+(+x.sum||0),0):0;
   return `<div class="quest"><button class="qh" data-q="${esc(q.id)}" aria-expanded="${op}"><span class="e">${gameIcon('target')}</span><h3>${esc(q.t)}${q.due?`<div class="note" style="font-weight:600">${esc(q.due)}</div>`:''}</h3><span class="pr">${d}/${n}</span><span class="goal-toggle">${op?'Свернуть':'Развернуть'} ${gameIcon(op?'up':'chevron')}</span></button>
   <div class="qbar"><i style="width:${n?Math.round(d/n*100):0}%;background:var(--mint)"></i></div>
-  ${op?`${q.condition?`<p class="note goal-condition">Цель выполнена, когда: ${esc(q.condition)}</p>`:''}${suggestNext?`<button class="btn small ghost goal-next" data-a="plan" data-q="${esc(q.id)}" data-i="${nextIndex}">${gameIcon('cal')} Запланировать следующий шаг</button>`:''}<ul class="steps">${q.steps.map((s,i)=>{const dn=qStepDone(q,i);return `<li class="${dn?'dn':''}"><button class="chk" data-a="step" data-q="${esc(q.id)}" data-i="${i}" aria-pressed="${dn}" aria-label="${esc(s.t)}">${dn?gameIcon('check'):''}</button><span class="st">${esc(s.t)}${(()=>{const plan=S.events.find(e=>e.q===q.id&&e.k===s.id);return plan&&!dn?'<small class="note goal-step-date">'+gameIcon('cal')+' '+ddmm(plan.date)+'</small>':''})()}</span>${!dn&&!S.events.some(e=>e.q===q.id&&e.k===s.id)?`<button class="btn small ghost" data-a="plan" data-q="${esc(q.id)}" data-i="${i}" aria-label="Запланировать шаг">${gameIcon('cal')}</button>`:''}${stepCtl(q,i,n)}</li>`}).join('')}</ul>
+  ${op?`${q.condition?`<p class="note goal-condition">Цель выполнена, когда: ${esc(q.condition)}</p>`:''}${d?`<p class="note goal-threads">${gameIcon('thread')} ${threadLabel(goalThreadCount(q))} при завершении цели</p>`:''}${suggestNext?`<button class="btn small ghost goal-next" data-a="plan" data-q="${esc(q.id)}" data-i="${nextIndex}">${gameIcon('cal')} Запланировать следующий шаг</button>`:''}<ul class="steps">${q.steps.map((s,i)=>{const dn=qStepDone(q,i);return `<li class="${dn?'dn':''}"><button class="chk" data-a="step" data-q="${esc(q.id)}" data-i="${i}" aria-pressed="${dn}" aria-label="${esc(s.t)}">${dn?gameIcon('check'):''}</button><span class="st">${esc(s.t)}${(()=>{const plan=S.events.find(e=>e.q===q.id&&e.k===s.id);return plan&&!dn?'<small class="note goal-step-date">'+gameIcon('cal')+' '+ddmm(plan.date)+'</small>':''})()}</span>${!dn&&!S.events.some(e=>e.q===q.id&&e.k===s.id)?`<button class="btn small ghost" data-a="plan" data-q="${esc(q.id)}" data-i="${i}" aria-label="Запланировать шаг">${gameIcon('cal')}</button>`:''}${stepCtl(q,i,n)}</li>`}).join('')}</ul>
   <details class="goal-step-editor"><summary>${gameIcon('plus')} Добавить шаг</summary><p class="note">Один шаг должен помещаться в один день.</p>${addRow(q,'Новый шаг')}</details>
   ${q.jar?`<div class="jar priv"><div class="row" style="justify-content:space-between"><b>${gameIcon('jar')} Копилка</b><span>${jarSum}${q.jar.target?' из '+q.jar.target:''} ${esc(q.jar.cur||'')}</span></div>${q.jar.target?`<div class="qbar"><i style="width:${Math.min(100,Math.round(jarSum/q.jar.target*100))}%"></i></div>`:''}
    <div class="row"><input type="number" id="js-${esc(q.id)}" placeholder="${G('Сколько отложила','Сколько отложил')}" min="0" inputmode="decimal" style="flex:1"><button class="btn small mint" data-a="jar" data-q="${esc(q.id)}">${G('Отложила','Отложил')}</button></div>
@@ -1875,7 +1892,7 @@ function renderQuests(){
 function qClick(e){
  const b=e.target.closest('[data-q]');if(!b)return;const q=S.quests.find(x=>x.id===b.dataset.q);if(!q)return;const a=b.dataset.a,i=+b.dataset.i;
  if(!a){openQ.has(q.id)?openQ.delete(q.id):openQ.add(q.id);sureX='';renderQuests();return}
- if(a==='plan'){const step=q.steps[i];if(step)openEv(null,{t:step.t,stat:q.stat||'',q:q.id,k:step.id,xp:10,m:10});return}
+ if(a==='plan'){const step=q.steps[i];if(step)openEv(null,{t:step.t,date:today(),allDay:true,stat:q.stat||'',q:q.id,k:step.id,xp:10,m:10});return}
  if(a==='step'){const s=q.steps[i];const planned=S.events.find(x=>x.q===q.id&&x.k===s.id);if(planned){evToggle(planned.id);return}const ex=S.log.find(x=>x.q===q.id&&x.k===s.id);if(ex){remove(ex.id);return}add({q:q.id,k:s.id,t:s.t,stat:q.stat||null,dh:q.stat==='hp'?0.2:undefined,xp:10,m:10})}
  else if(a==='rep'){const s=q.steps[i];add({q:q.id,k:s.id,t:(q.e||'🌗')+' '+s.t,stat:q.stat||'brave',xp:15,m:15})}
  else if(a==='addstep'){const inp=$('ns-'+q.id);const t=inp&&inp.value.trim();if(!t)return;q.steps.push({id:uid(),t});save();renderQuests();$('ns-'+q.id).closest('details').open=true;$('ns-'+q.id).focus()}
@@ -1883,7 +1900,7 @@ function qClick(e){
  else if(a==='delstep'){const k=q.id+':'+i;if(sureX!==k){sureX=k;renderQuests();return}const s=q.steps[i];S.log=S.log.filter(x=>!(x.q===q.id&&x.k===s.id));q.steps.splice(i,1);sureX='';save();renderAll()}
  else if(a==='jar'){const v=parseFloat(String($('js-'+q.id).value).replace(',','.'));if(!(v>0))return;q.jar.items.push({date:today(),sum:Math.round(v*100)/100});add({q:q.id,t:'🫙 '+G('Отложила','Отложил')+' на «'+q.t+'»',stat:'gold',xp:10})}
  else if(a==='jart'){const v=parseFloat(String($('jt-'+q.id).value).replace(',','.'));q.jar.target=v>0?Math.round(v):0;save();renderQuests()}
- else if(a==='close'){if(!q.steps.length||!q.steps.every((step,index)=>qStepDone(q,index)))return;const k='c:'+q.id;if(sureX!==k){sureX=k;renderQuests();return}q.closed=today();sureX='';openQ.delete(q.id);save();renderAll();toast('🏆 Ачивка: '+q.t,()=>{delete q.closed;save();renderAll()})}
+ else if(a==='close'){if(!q.steps.length||!q.steps.every((step,index)=>qStepDone(q,index)))return;const k='c:'+q.id;if(sureX!==k){sureX=k;renderQuests();return}q.closed=today();sureX='';openQ.delete(q.id);save();renderAll();toast('Цель выполнена · '+threadLabel(goalThreadCount(q)),()=>{delete q.closed;save();renderAll()})}
  else if(a==='delq'){const k='q:'+q.id;if(sureX!==k){sureX=k;renderQuests();return}S.quests=S.quests.filter(x=>x!==q);sureX='';save();renderAll()}
 }
 $('goals').addEventListener('click',qClick);

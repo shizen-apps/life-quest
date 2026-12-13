@@ -437,3 +437,4 @@ body[data-theme=observatory] .cmb{color:var(--ink);background:linear-gradient(14
 body[data-theme=observatory] .cmh{border-color:var(--metal)}
 #cmGuide{display:flex;align-items:center;gap:6px;color:var(--gold);font:700 13px Georgia,serif}
 #cmGuide svg{width:16px;height:16px}
+.goal-threads{display:flex;align-items:center;gap:6px;margin:8px 0;color:var(--gold)}

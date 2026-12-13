@@ -438,3 +438,13 @@ body[data-theme=observatory] .cmh{border-color:var(--metal)}
 #cmGuide{display:flex;align-items:center;gap:6px;color:var(--gold);font:700 13px Georgia,serif}
 #cmGuide svg{width:16px;height:16px}
 .goal-threads{display:flex;align-items:center;gap:6px;margin:8px 0;color:var(--gold)}
+.story-collection{margin-block:18px}
+.story-pick{width:100%;display:flex;align-items:center;gap:9px;text-align:left;color:var(--ink);cursor:pointer}
+.story-pick>span{color:var(--gold)}
+.story-pick small{margin-inline-start:auto;color:var(--mute)}
+.story-dialog{width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;overflow:auto;color:var(--ink);background:var(--panel);border:1px solid var(--line)}
+.story-dialog::backdrop{background:#111723b5}
+.story-dialog>img{display:block;width:100%;height:clamp(112px,25vh,184px);object-fit:cover;object-position:center 39%}
+.story-text{padding:16px clamp(16px,5vw,24px) 20px}
+.story-text h2{margin:0;color:var(--gold);font-family:Georgia,serif}
+.story-text form{display:flex;justify-content:flex-end}

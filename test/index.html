@@ -369,6 +369,10 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
   </div>
   <div class="skills-heading"><h2>Навыки</h2><small id="echoLifetime" hidden></small></div>
   <div class="stats" id="stats"></div>
+  <section class="story-collection" id="storyCollection" hidden>
+   <h2>Истории</h2>
+   <button type="button" class="card story-pick" id="storyOpen"><span id="storyIcon" aria-hidden="true"></span><strong>Первое эхо</strong><small id="storyUnread">Новая история</small></button>
+  </section>
   <h2>Победы сегодня</h2>
   <ul class="wins" id="wins"></ul>
   <div class="row" style="margin-top:6px"><button class="btn small ghost" id="winsMore" hidden>Показать все</button></div>
@@ -495,6 +499,17 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
 
 <div id="cm" hidden><div class="cmh" id="cmH"></div><div class="cmb" id="cmB" role="dialog" aria-live="polite"><span id="cmGuide" hidden></span><b id="cmT"></b><div id="cmP"></div><div class="row"><span class="note" id="cmN"></span><button class="x" id="cmSkip" style="margin-left:auto">пропустить</button><button class="btn small" id="cmNext">Дальше</button></div></div></div>
 <dialog id="habitSetup" class="card setup-dialog" aria-labelledby="setupTitle"><form id="setupForm"></form></dialog>
+<dialog id="firstEchoStory" class="card story-dialog" aria-labelledby="firstEchoTitle">
+ <img src="assets/observatory-dawn.webp" alt="Обсерватория над облаками" loading="lazy" decoding="async">
+ <div class="story-text">
+  <h2 id="firstEchoTitle">Первое эхо</h2>
+  <p>В Изе говорят: что отдашь, то вернётся тебе вдвойне.</p>
+  <p>Когда носитель решается на важный шаг, на который ему долго не хватало смелости, часть его маны уходит в мир. Иза отзывается: сила возвращается к тому, кто её отдал, уже в виде Эха.</p>
+  <p>Эхо приходит неровно. Одни слышат его ясно, другие едва улавливают. Те, кому оно не досталось, чаще всего винят невезение. Мало кто знает, что мир отвечает на то, что ему отдали.</p>
+  <p>Сегодня в Изе прозвучало ещё одно Эхо.</p>
+  <form method="dialog"><button class="btn mint" type="submit">Закрыть</button></form>
+ </div>
+</dialog>
 <div class="over" id="evEd" hidden><div class="card" id="evCard"></div></div>
 
 <div class="over lvup" id="lvup" hidden><div class="card" style="text-align:center">
@@ -672,6 +687,7 @@ const IDB={db:null,
  del(k){return new Promise(resolve=>{if(!this.db){resolve();return}try{const tx=this.db.transaction('kv','readwrite');tx.oncomplete=tx.onabort=tx.onerror=()=>resolve();tx.objectStore('kv').delete(k)}catch(e){resolve()}})}};
 let S=null,memWarned=false;
 const personalEdition=()=>S?.edition==='yana';
+const firstEchoUnlocked=()=>!personalEdition()&&Object.values(S.skillReached).some(level=>level>=2);
 const moodAvailable=()=>S.echoLifetime>=100;
 // род: G('сделала','сделал')
 const G=(f,m)=>S&&S.profile&&S.profile.sex==='m'?m:f;
@@ -782,9 +798,9 @@ function add(e,quiet){
  }
  if(e.dh){const T=today(),wk=monday(),dl=S.log.filter(x=>x.dh&&x.date===T).reduce((a,x)=>a+x.dh,0),wl=S.log.filter(x=>x.dh>0&&x.date>=wk).reduce((a,x)=>a+x.dh,0);
   e.dh=e.dh>0?Math.max(0,Math.min(e.dh,HPCAP.dayUp-Math.max(0,dl),HPCAP.weekUp-wl)):Math.min(0,Math.max(e.dh,HPCAP.dayDown-Math.min(0,dl)));e.dh=Math.round(e.dh*100)/100;if(!e.dh)delete e.dh}
- const lvB=charLv(),sB=e.stat?lvl(statPts(e.stat)).k:0;e.id=uid();e.ts=Date.now();e.date=e.date||today();e.xp=+e.xp||0;e.m=+e.m||0;e.coins=e.coins!=null?+e.coins:e.xp;S.log.push(e);let released=0;if(!CM){if(personalEdition())S.echoLifetime+=e.echoCredit??Math.max(0,e.xp);else released=settleSkillEcho(e.stat);save()}renderAll();
+ const hadFirstEcho=firstEchoUnlocked(),lvB=charLv(),sB=e.stat?lvl(statPts(e.stat)).k:0;e.id=uid();e.ts=Date.now();e.date=e.date||today();e.xp=+e.xp||0;e.m=+e.m||0;e.coins=e.coins!=null?+e.coins:e.xp;S.log.push(e);let released=0;if(!CM){if(personalEdition())S.echoLifetime+=e.echoCredit??Math.max(0,e.xp);else released=settleSkillEcho(e.stat);save()}renderAll();
  const sA=e.stat?lvl(statPts(e.stat)).k:0,st=statById(e.stat);
- if(released)toast('В Поток Эхо поступило '+released+' Эхо',()=>remove(e.id));
+ if(released)toast('В Поток Эхо поступило '+released+' Эхо'+(!hadFirstEcho&&firstEchoUnlocked()?' · открылась история «Первое эхо»':''),()=>remove(e.id));
  else if(!quiet)toast((e.coins<0?'':'+'+e.xp+' Эхо · ')+(e.dh?'здоровье '+(e.dh>0?'+':'')+e.dh+' · ':'')+(sA>sB&&st?st.n+': уровень '+sL(sA+trOff(st.id))+'! ':pick(PRAISEF())),()=>{remove(e.id)});
  const lvA=charLv();if(!CM&&personalEdition()&&lvA>lvB)setTimeout(()=>levelUp(lvA),400);
  return e}
@@ -925,6 +941,8 @@ function renderMe(){
  $('hLvl').textContent='ур. '+lv;$('pLvl').textContent=lv;
  $('hCoins').hidden=!personalEdition();$('hCoins').textContent='🪙 '+coins();
  const threads=threadBalance();$('hThreads').hidden=!threads;$('hThreads').innerHTML=gameIcon('thread')+' '+threads+' '+pl(threads,['Нить','Нити','Нитей']);
+ $('storyCollection').hidden=!firstEchoUnlocked();
+ $('storyUnread').hidden=!!S.firstEchoRead;
  $('hEcho').hidden=personalEdition();const available=personalEdition()?S.echoLifetime:availableEcho();
  $('hEcho').innerHTML=echoAmount(available);$('hEcho').setAttribute('aria-label','Доступно: '+available+' Эхо из '+S.echoLifetime+' заработанных');
  $('hEcho').dataset.hint='Поток Эхо. За всё время '+S.echoLifetime+' Эхо.';
@@ -973,6 +991,11 @@ function renderMe(){
  $('fxBtn').innerHTML=gameIcon('cha')+(on.length?' '+on.length+' эфф.':' Эффекты');
  renderMana();renderFeel();renderAch();drawPic();
 }
+$('storyOpen').onclick=()=>{
+ if(!firstEchoUnlocked()||CM)return;
+ $('firstEchoStory').showModal();
+ if(!S.firstEchoRead){S.firstEchoRead=true;save();$('storyUnread').hidden=true}
+};
 $('winsMore').onclick=()=>{winsAll=!winsAll;renderMe()};
 function renderMana(){const m=mana(),pc=Math.max(0,Math.min(100,Math.round(m.left/m.max*100)));
  $('mBar').style.width=pc+'%';$('mTxt').innerHTML=gameIcon('mana')+'<span>Мана '+Math.max(0,m.left)+'/'+m.max+'</span>';
@@ -2350,6 +2373,7 @@ function renderAll(skipSet){applyMods();applyGender();renderMe();renderDay();ren
  for(const button of $('tabs').querySelectorAll('[data-go]'))button.querySelector('span').innerHTML=gameIcon(button.dataset.go);
  $('sChangeHero').innerHTML=gameIcon('switch')+' Сменить героя';
  $('achLabel').innerHTML=gameIcon('badge')+' Ачивки';
+ $('storyIcon').innerHTML=gameIcon('int');
  $('gear').innerHTML=gameIcon('gear');
  $('sReset').innerHTML=gameIcon('trash')+' Начать заново';
  $('goalEditorTitle').innerHTML=gameIcon('target')+' Новая цель';

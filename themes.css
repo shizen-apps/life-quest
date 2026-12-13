@@ -529,3 +529,33 @@ html.skill-transition::view-transition-new(root){animation:skill-view-in .34s ea
  .story-dialog[open] .story-reading:not([hidden]) .story-text{animation:story-type-in .42s ease-out both}
 }
 @media(prefers-reduced-motion:reduce){.story-background{transition:none}}
+.mini-disclosure{min-width:0;border-block-start:1px solid var(--line);padding:2px 0}
+.mini-disclosure>summary{display:flex;align-items:center;gap:7px;min-height:36px;cursor:pointer;list-style:none;font-size:13px;font-weight:800}
+.mini-disclosure>summary::-webkit-details-marker{display:none}
+.mini-disclosure>summary::after{content:'›';margin-inline-start:auto;color:var(--mute);font-size:17px;line-height:1}
+.mini-disclosure[open]>summary::after{transform:rotate(90deg)}
+.mini-disclosure>summary>.lq-icon{flex:none;color:var(--gold)}
+.disclosure-fields{display:grid;gap:8px;padding:4px 0 8px;min-width:0}
+.mini-disclosure textarea,.goal-step-details textarea{display:block;width:100%;min-width:0;resize:vertical;margin-bottom:7px}
+.note-preview{min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--mute);font-weight:600}
+.quest .steps{gap:0;margin:5px 0}
+.quest .steps li{grid-template-columns:34px minmax(0,1fr) 36px;gap:5px;padding:3px 0;border-top:1px solid var(--line)}
+.quest .steps .chk{width:32px;height:32px}
+.goal-step-name,.goal-step-more{border:0;background:transparent;color:var(--ink);cursor:pointer;min-height:36px;padding:2px 0}
+.goal-step-name{display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;min-width:0;text-align:left;font-size:14px;line-height:1.3}
+.goal-step-more{display:grid;place-items:center;width:36px;color:var(--gold)}
+.goal-step-more[aria-expanded=true]{background:var(--panel2);border-radius:9px}
+.goal-step-date{font-size:11px;white-space:nowrap;color:var(--mute)}
+.goal-step-details{grid-column:2/-1;min-width:0;padding:5px 0 3px;font-size:12px;color:var(--mute)}
+.goal-step-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:space-between}
+.goal-step-tools .mv{margin-inline-start:auto}
+.dayp{gap:7px}
+.dayp .day-section{padding:3px 0;border:0;background:transparent}
+.dayp .day-section>summary{min-height:35px}
+.dayp .day-entry{padding-block:4px}
+.day-status{flex-wrap:wrap;padding:5px 8px}
+.event-pin{display:flex;align-items:center;gap:7px;color:var(--mute);min-height:30px}
+#eventOptions #eReward{margin-inline-start:auto}
+#eventOptions>summary::after{margin-inline-start:4px}
+.event-actions .event-delete{margin-inline-start:auto;color:var(--pink)}
+.quick-options{grid-column:1/-1}

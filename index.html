@@ -39,7 +39,7 @@
 </script>
 <link rel="stylesheet" href="hero-art.css">
 <link rel="stylesheet" href="game-intro.css">
-<link rel="stylesheet" href="themes.css?v=50">
+<link rel="stylesheet" href="themes.css?v=51">
 <style>
 /* Иза v2: тёмный минимализм, пастельные акценты. Всё настраивается во вкладке «Настройка». */
 :root{--bg:#15171c;--panel:#1d2027;--panel2:#252932;--line:#2f3440;--ink:#eef1f6;--mute:#98a1b3;--blue:#8ec5ff;--mint:#9be3c0;--pink:#f6a5c0;--gold:#f5d76e;--bad:#c9a0ff;--H:44px}
@@ -410,10 +410,14 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
     <label class="editor-field">Дело<input type="text" id="exT" maxlength="80" required></label>
     <label class="editor-field">Навык<span id="extraSkill"></span></label>
     <label class="editor-field">Мана за дело<span id="extraMana"></span></label>
-    <label class="editor-field">Повтор<select id="exPeriod"><option value="once">Разово</option><option value="day">Каждый день</option><option value="week">Каждую неделю</option></select></label>
-    <label class="editor-field" id="exGroupField" hidden>Группа дел<input id="exGroup" list="exGroupChoices" maxlength="40" placeholder="Без группы"><datalist id="exGroupChoices"></datalist></label>
-    <label class="editor-field" id="exTargetField" hidden>Раз в неделю<input type="number" id="exTarget" min="1" step="1" value="3" required disabled></label>
-    <p class="note" id="exThreadHint" hidden></p>
+    <details class="mini-disclosure quick-options">
+     <summary><span>Повтор и группа</span></summary>
+     <div class="disclosure-fields"><label class="editor-field">Повтор<select id="exPeriod"><option value="once">Разово</option><option value="day">Каждый день</option><option value="week">Каждую неделю</option></select></label>
+     <label class="editor-field" id="exGroupField" hidden>Группа дел<input id="exGroup" list="exGroupChoices" maxlength="40" placeholder="Без группы"><datalist id="exGroupChoices"></datalist></label>
+     <label class="editor-field" id="exTargetField" hidden>Раз в неделю<input type="number" id="exTarget" min="1" step="1" value="3" required disabled></label>
+     <p class="note" id="exThreadHint" hidden></p></div>
+    </details>
+    <details class="mini-disclosure quick-options priv"><summary><span>Заметка</span></summary><textarea id="exNote" aria-label="Заметка к новому делу" rows="2" maxlength="2000"></textarea></details>
     <div class="quick-task-footer"><span class="event-reward" id="extraReward" aria-live="polite"></span><button class="btn mint" type="submit" id="exB">Записать дело</button></div>
   </form>
 </section>
@@ -1349,6 +1353,7 @@ function openHabitSettings(h){
  <div class="month habit-mini" id="habitDates"></div>
  <label id="habitAllDay"><input type="checkbox" name="allDay" ${work?'':'checked'}> Весь день</label>
  <div class="g2" id="habitTimes"><label>С<input name="start" type="time" required value="${esc(schedule?.start||(work?'09:00':'10:00'))}"></label><label>До<input name="end" type="time" required value="${esc(schedule?.end||(work?'18:00':'11:00'))}"></label></div></section>
+ <details class="mini-disclosure priv"><summary>${gameIcon('int')} <span>Заметка к делу</span></summary><textarea name="habitNote" aria-label="Заметка к делу" rows="3" maxlength="2000">${esc(h.note||'')}</textarea></details>
  <button class="btn mint" type="submit">Сохранить</button>`;
  measurementAbort=new AbortController();
  const options={signal:measurementAbort.signal},fields=setupForm.elements;
@@ -1388,6 +1393,7 @@ function openHabitSettings(h){
    if(weekly){h.target=Number(fields.frequency.value);if(h.onceWeek&&h.target>1)delete h.onceWeek}
   }
   h.group=fields.taskGroup.value.trim();
+  h.note=fields.habitNote.value;
   if(fields.norm)h.target=storedAmount(h,fields.norm.value);
   if(h.measure==='read'){h.type='week';h.target=Number(fields.frequency.value)}
   syncStepReward(h,S.events);
@@ -1402,7 +1408,7 @@ function openHabitSettings(h){
   if(weekly||work&&fields.workMode.value==='manual')for(const date of selected){
    if(pastDay(date))continue;
    if(S.events.some(x=>x.habit===h.id&&x.date===date)||S.log.some(x=>x.h===h.id&&x.date===date))continue;
-   S.events.push({id:uid(),habit:h.id,t:h.t,stat:h.stat,date,allDay,start,end,m:h.m,xp:h.xp,done:false});
+   S.events.push({id:uid(),habit:h.id,t:h.t,stat:h.stat,note:h.note,date,allDay,start,end,m:h.m,xp:h.xp,done:false});
   }
   save();closeSetupDialog();renderAll();
  },{...options,capture:true});
@@ -1487,16 +1493,17 @@ $('extraForm').addEventListener('input',event=>{
  renderExtraOptions();
 });
 $('extraForm').addEventListener('change',renderExtraOptions);
+$('extraForm').addEventListener('invalid',event=>{const details=event.target.closest('details');if(details)details.open=true},true);
 $('extraForm').addEventListener('submit',event=>{
  event.preventDefault();
  const title=$('exT').value.trim();
  if(!title){$('exT').focus();return}
  const type=$('exPeriod').value,stat=$('exS').value;
- const mana=manaChoice($('exMana').value);
+ const mana=manaChoice($('exMana').value),note=$('exNote').value;
  if(type==='once'){
-  if(!add({t:title,stat,xp:mana,m:mana}))return;
+  if(!add({t:title,stat,xp:mana,m:mana,note}))return;
  }else{
-  const task={id:uid(),t:title,e:'',icon:'day',type,stat,group:$('exGroup').value.trim(),xp:stat?mana:0,m:mana,started:today()};
+  const task={id:uid(),t:title,e:'',icon:'day',type,stat,group:$('exGroup').value.trim(),xp:stat?mana:0,m:mana,note,started:today()};
   if(type==='week'){
    const target=Number($('exTarget').value);
    if(!Number.isSafeInteger(target)||target<1)return;
@@ -1506,6 +1513,7 @@ $('extraForm').addEventListener('submit',event=>{
   toast('Сохранено: '+title);
  }
  $('exT').value='';
+ $('exNote').value='';
  renderExtraOptions();
 });
 // ===== календарь =====
@@ -1537,7 +1545,7 @@ function dailyCalendarItem(h,date){
  if(h.calendarSkip?.includes(date))return null;
  if(S.events.some(x=>x.id==='daily:'+h.id+':'+date||x.habit===h.id&&x.date===date)||S.log.some(x=>x.h===h.id&&x.date===date))return null;
  const m=h.measure==='steps'?stepsReward(h):h.m;
- return {id:'daily:'+h.id+':'+date,habit:h.id,t:h.t,stat:h.stat,date,allDay:!work,start:work?.start||'00:00',end:work?.end||'00:00',m,xp:h.stat?m:0,done:false,virtualDaily:true};
+ return {id:'daily:'+h.id+':'+date,habit:h.id,t:h.t,stat:h.stat,note:h.note,date,allDay:!work,start:work?.start||'00:00',end:work?.end||'00:00',m,xp:h.stat?m:0,done:false,virtualDaily:true};
 }
 function plannedOn(date){
  return [...S.events.filter(x=>x.date===date),...S.habits.map(h=>dailyCalendarItem(h,date)).filter(Boolean)];
@@ -1546,7 +1554,7 @@ function loggedCalendarItem(entry){
  const habit=S.habits.find(h=>h.id===entry.h);
  return {id:logCalendarId(entry),logId:entry.id,date:entry.date,t:entry.calendarTitle||habit?.t||entry.t,stat:entry.stat||'',
   done:true,allDay:true,fromLog:true,start:'00:00',end:'00:00',m:entry.m||0,xp:entry.xp||0,habit:entry.h,q:entry.q,k:entry.k,
-  credited:entry.xp||0,creditedSkill:entry.stat||'',loggedAmount:entry.amount,loggedHealth:entry.dh};
+  note:entry.note??habit?.note,credited:entry.xp||0,creditedSkill:entry.stat||'',loggedAmount:entry.amount,loggedHealth:entry.dh};
 }
 function calendarItem(id){
  const event=S.events.find(x=>x.id===id);
@@ -1808,9 +1816,7 @@ function openEv(id,preset){
  const d=evDraft,fixedReward=!personalEdition()&&(d.done||d.creditedSkill!==undefined);
  $('evCard').innerHTML=`<div class="row" style="justify-content:space-between"><h2 style="margin:0">${x?'Дело':'Новое дело'}</h2><button class="icon-btn" data-evx="1" aria-label="Закрыть">${gameIcon('close')}</button></div>
  <label class="note editor-field">Название<input type="text" id="eT" maxlength="80" value="${esc(d.t)}"></label>
- ${fixedReward?'':sugHTML()}
  <div class="event-flags">
-  <label><input type="checkbox" id="ePin"${d.pin?' checked':''}>${gameIcon('pin')}<span>Закрепить в месяце</span></label>
   <label><input type="checkbox" id="eAll"${d.allDay?' checked':''}>${gameIcon('clock')}<span>Весь день</span></label>
  </div>
  <div class="event-datetime">
@@ -1818,12 +1824,17 @@ function openEv(id,preset){
   <label class="note editor-field" data-tm="1"${d.allDay?' hidden':''}>Начало<span class="date-input"><input type="time" id="eS" step="900" value="${esc(d.start)}"><span class="date-symbol">${gameIcon('clock')}</span></span></label>
   <label class="note editor-field" data-tm="1"${d.allDay?' hidden':''}>Конец<span class="date-input"><input type="time" id="eE" step="900" value="${esc(d.end)}"><span class="date-symbol">${gameIcon('clock')}</span></span></label>
  </div>
- ${!x?`<details class="event-repeat" id="eRepeat"${d.habit==='steady-work'?'':' hidden'}><summary>${gameIcon('reset')} Повторять каждую неделю</summary><label class="note editor-field">Последняя дата<span class="date-input"><input type="date" id="eRepeatEnd"><span class="date-symbol">${gameIcon('cal')}</span></span></label></details>`:''}
- <label class="note editor-field">Навык${skillPicker('id="eSt"'+(fixedReward?' disabled':''),d.stat)}</label>
- <label class="note editor-field">Мана за дело${manaStepper('id="eEffort"'+(fixedReward?' disabled':''),fixedReward?d.m:manaChoice(d.m))}</label>
- <div class="event-reward" id="eReward" aria-live="polite">${gain(fixedReward?d.xp:statById(d.stat)?limitReward(d.m):0,limitReward(d.m))}</div>
- <label class="note">Заметка<textarea id="eN" rows="3" maxlength="200">${esc(d.note||'')}</textarea></label>
- <div class="row"><button class="btn" data-evs="1">Сохранить</button>${x?`${x.done||x.date<=today()?`<button class="btn mint" data-evd="1">${gameIcon(x.done?'reset':'check')} ${x.done?'Снять отметку':'Отметить'}</button>`:''}<button class="btn warn" data-evdel="1">Удалить</button>`:''}</div>`;
+ ${fixedReward?'':`<details class="mini-disclosure"><summary>${gameIcon('day')} <span>Выбрать из дел и целей</span></summary><div class="disclosure-fields">${sugHTML()}</div></details>`}
+ <details class="mini-disclosure" id="eventOptions"><summary>${gameIcon('gear')} <span>Настройки</span><span class="event-reward" id="eReward" aria-live="polite">${gain(fixedReward?d.xp:statById(d.stat)?limitReward(d.m):0,limitReward(d.m))}</span></summary>
+  <div class="disclosure-fields">
+   <label class="note editor-field">Навык${skillPicker('id="eSt"'+(fixedReward?' disabled':''),d.stat)}</label>
+   <label class="note editor-field">Мана за дело${manaStepper('id="eEffort"'+(fixedReward?' disabled':''),fixedReward?d.m:manaChoice(d.m))}</label>
+   <label class="event-pin"><input type="checkbox" id="ePin"${d.pin?' checked':''}> Закрепить в месяце</label>
+   ${!x?`<details class="event-repeat" id="eRepeat"${d.habit==='steady-work'?'':' hidden'}><summary>${gameIcon('reset')} Повторять каждую неделю</summary><label class="note editor-field">Последняя дата<span class="date-input"><input type="date" id="eRepeatEnd"><span class="date-symbol">${gameIcon('cal')}</span></span></label></details>`:''}
+  </div>
+ </details>
+ <details class="mini-disclosure"><summary>${gameIcon('int')} <span>Заметка</span>${d.note?`<small class="note-preview">${esc(d.note)}</small>`:''}</summary><textarea id="eN" aria-label="Заметка к делу" rows="3" maxlength="2000">${esc(d.note||'')}</textarea></details>
+ <div class="row event-actions"><button class="btn mint" data-evs="1">Сохранить</button>${x&& (x.done||x.date<=today())?`<button class="btn ghost" data-evd="1">${gameIcon(x.done?'reset':'check')} ${x.done?'Снять отметку':'Отметить'}</button>`:''}${x?'<button class="btn ghost event-delete" data-evdel="1">Удалить</button>':''}</div>`;
  $('evEd').hidden=false;setTimeout(()=>{if(!x)$('eT').focus()},50)}
 function readEv(){const d=evDraft;d.t=$('eT').value.trim();d.date=$('eD').value||today();d.start=$('eS').value||'10:00';d.end=$('eE').value||'11:00';if(toMin(d.end)<=toMin(d.start))d.end=fromMin(Math.min(HE*60,toMin(d.start)+60));if(!$('eSt').disabled){d.stat=$('eSt').value;d.m=manaChoice($('eEffort').value);d.xp=personalEdition()||statById(d.stat)?d.m:0;if(d.habit==='steady-work')d.workManaOverride=d.m!==(S.habits.find(h=>h.id===d.habit)?.m??5);}d.note=$('eN').value.trim();d.pin=$('ePin').checked;d.allDay=$('eAll').checked;if(d.allDay){d.start='00:00';d.end='00:00'}return d}
 $('evEd').addEventListener('change',e=>{if(e.target.id==='eEffort'||e.target.id==='eSt')renderEventReward();if(e.target.id==='eAll'){$('evCard').querySelectorAll('[data-tm]').forEach(l=>l.hidden=e.target.checked);if(!e.target.checked&&toMin($('eE').value)<=toMin($('eS').value)){$('eS').value='10:00';$('eE').value='11:00'}}});
@@ -1831,7 +1842,7 @@ $('evEd').addEventListener('click',e=>{
  if(Date.now()-evT<450)return; // «эхо» тапа, который открыл окно
  if(e.target===$('evEd')||e.target.closest('[data-evx]')){$('evEd').hidden=true;return}
  const b=e.target.closest('button');if(!b)return;
- if(b.dataset.sh){const h=S.habits.find(v=>v.id===b.dataset.sh);if(h){delete evDraft.q;delete evDraft.k;$('eT').value=h.t;setSkillPicker('eSt',h.stat);evDraft.habit=h.id;setEventEffort(h.m);if($('eRepeat'))$('eRepeat').hidden=h.id!=='steady-work'}return}
+ if(b.dataset.sh){const h=S.habits.find(v=>v.id===b.dataset.sh);if(h){delete evDraft.q;delete evDraft.k;$('eT').value=h.t;if(!$('eN').value)$('eN').value=h.note||'';setSkillPicker('eSt',h.stat);evDraft.habit=h.id;setEventEffort(h.m);if($('eRepeat'))$('eRepeat').hidden=h.id!=='steady-work'}return}
  if(b.dataset.goal){
   const q=S.quests.find(goal=>goal.id===b.dataset.goal),step=q?.steps.find(item=>item.id===b.dataset.step);
   if(step){
@@ -1878,6 +1889,7 @@ function renderDayP(days){
  box.hidden=!cDay;
  if(!cDay)return;
  const d=cDay,dt=D(d),m=mana(d),moods=S.feel[d]||[],current=moods.at(-1);
+ const activeNote=box.querySelector('.day-note[open] textarea')?.dataset.noteDate===d;
  const rows=evSort(days.get(d)||[]).map(x=>
   '<li class="day-entry"><button class="icon-btn day-check" type="button" data-dp="toggle" data-id="'+esc(x.id)+'" aria-pressed="'+!!x.done+'"'+(!x.done&&d>today()?' disabled':'')+' aria-label="'+(x.done?'Снять отметку: ':'Отметить: ')+esc(x.t)+'">'+(x.done?gameIcon('check'):'')+'</button><button class="day-event" type="button" data-dp="ev" data-id="'+esc(x.id)+'"><strong>'+esc(x.t)+'</strong><small>'+esc(x.allDay?(x.done?'Выполнено · изменить':'Весь день'):x.start+'–'+x.end)+'</small></button><span class="day-reward">'+gain(x.xp,x.m)+'</span></li>');
  const history=moods.map(x=>'<li>'+gameIcon(moodSymbols[x.v-1])+'<b>'+FEELS[x.v-1][2]+'</b>'+(x.n?'<span class="priv">'+esc(x.n)+'</span>':'')+'</li>').join('');
@@ -1886,7 +1898,7 @@ function renderDayP(days){
   '<div class="day-status"><span>'+gameIcon('mana')+' <b>Мана '+Math.max(0,m.left)+' / '+m.max+'</b></span>'+(m.plan?'<small>В плане '+m.plan+'</small>':'')+(m.spent+m.plan>=100?'<small>Перегрузка · предел 200 маны</small>':'')+'</div>'+
   '<section class="day-section"><div class="day-heading"><h3>'+gameIcon('day')+' Дела дня</h3>'+(pastDay(d)?'':'<button class="btn small ghost" data-dp="new">'+gameIcon('plus')+' Добавить</button>')+'</div><ul class="day-list">'+(rows.join('')||'<li class="note">На эту дату пока ничего.</li>')+'</ul></section>'+
   (moodAvailable()?'<details class="day-section day-mood"><summary>'+gameIcon(current?moodSymbols[current.v-1]:'moon')+' Настроение <small>'+(current?FEELS[current.v-1][2]:'Без отметки')+'</small></summary><ul class="day-mood-history">' +history+'</ul>'+moodEditor+'</details>':'')+
-  '<label class="day-section day-note priv"><b>'+gameIcon('int')+' Заметка дня</b><textarea id="dpNote" rows="3" maxlength="3000" placeholder="Что хочется запомнить?">'+esc(S.notes[d]||'')+'</textarea></label>';
+  '<details class="mini-disclosure day-note priv"'+(activeNote?' open':'')+'><summary>'+gameIcon('int')+' <span>Заметка дня</span>'+(S.notes[d]?'<small class="note-preview">'+esc(S.notes[d])+'</small>':'')+'</summary><textarea id="dpNote" data-note-date="'+esc(d)+'" aria-label="Заметка дня" rows="3" maxlength="3000" placeholder="Что хочется запомнить?">'+esc(S.notes[d]||'')+'</textarea></details>';
 }
 $('dayP').addEventListener('click',e=>{
  const b=e.target.closest('[data-dp]');if(!b)return;
@@ -1897,11 +1909,11 @@ $('dayP').addEventListener('click',e=>{
  if(a==='ev')openEv(b.dataset.id);
  if(a==='toggle')evToggle(b.dataset.id);
 });
-$('dayP').addEventListener('change',e=>{
- if(e.target.id!=='dpNote'||!cDay)return;
- const value=e.target.value.trim();
- if(value)S.notes[cDay]=value;else delete S.notes[cDay];
- save();
+$('dayP').addEventListener('input',e=>{
+ if(e.target.id!=='dpNote')return;
+ const {noteDate}=e.target.dataset,value=e.target.value;
+ if(value.trim())S.notes[noteDate]=value;else delete S.notes[noteDate];
+ saveNoteSoon();
 });
 // статистика
 function renderStatsTab(){
@@ -1926,6 +1938,10 @@ function renderStatsTab(){
 
 // ===== квесты =====
 let openQ=new Set(),sureX='';
+const openGoalNotes=new Set(),openGoalSteps=new Map();
+let noteSaveTimer;
+function saveNoteSoon(){clearTimeout(noteSaveTimer);noteSaveTimer=setTimeout(()=>{noteSaveTimer=null;save()},280)}
+window.addEventListener('pagehide',()=>{if(noteSaveTimer){clearTimeout(noteSaveTimer);noteSaveTimer=null;save()}});
 const qStepDone=(q,i)=>S.log.some(e=>e.q===q.id&&e.k===q.steps[i].id);
 function goalThreadCount(q){
  const datesByStep=new Map(),steps=new Set(q.steps.map(step=>step.id));
@@ -1944,6 +1960,20 @@ function reopenIncompleteGoal(id){
 }
 
 function stepCtl(q,i,n){return `<span class="mv"><button class="x" data-a="up" data-q="${esc(q.id)}" data-i="${i}" aria-label="Поднять шаг"${i===0?' disabled':''}>${gameIcon('up')}</button><button class="x" data-a="down" data-q="${esc(q.id)}" data-i="${i}" aria-label="Опустить шаг"${i===n-1?' disabled':''}>${gameIcon('chevron')}</button><button class="x${sureX===q.id+':'+i?' sure':''}" data-a="delstep" data-q="${esc(q.id)}" data-i="${i}" aria-label="Удалить шаг">${sureX===q.id+':'+i?'точно?':gameIcon('close')}</button></span>`}
+function goalStepMarkup(q,step,index){
+ const done=qStepDone(q,index),expanded=openGoalSteps.get(q.id)===step.id;
+ const planned=S.events.find(event=>event.q===q.id&&event.k===step.id);
+ const data=`data-q="${esc(q.id)}" data-i="${index}"`;
+ return `<li class="${done?'dn':''}">
+  <button type="button" class="chk" data-a="step" ${data} aria-pressed="${done}" aria-label="${done?'Снять отметку: ':'Отметить: '}${esc(step.t)}">${done?gameIcon('check'):''}</button>
+  <button type="button" class="goal-step-name" data-a="step-details" ${data} aria-expanded="${expanded}"><span class="st">${esc(step.t)}</span>${planned&&!done?`<small class="goal-step-date">${gameIcon('cal')} ${ddmm(planned.date)}</small>`:''}</button>
+  <button type="button" class="goal-step-more" data-a="step-details" ${data} aria-label="Заметка и действия шага" aria-expanded="${expanded}">${gameIcon(step.note?'int':'chevron')}</button>
+  ${expanded?`<div class="goal-step-details">
+   <label class="editor-field">Заметка к шагу<textarea data-note-goal="${esc(q.id)}" data-note-step="${esc(step.id)}" rows="2" maxlength="2000">${esc(step.note||'')}</textarea></label>
+   <div class="goal-step-tools">${!done&&!planned?`<button type="button" class="btn small ghost" data-a="plan" ${data}>${gameIcon('cal')} Запланировать</button>`:planned?`<button type="button" class="btn small ghost" data-a="event" ${data}>${gameIcon('cal')} В календаре</button>`:''}${stepCtl(q,index,q.steps.length)}</div>
+  </div>`:''}
+ </li>`;
+}
 function addRow(q){
  const id=esc(q.id);
  return '<div class="goal-add-line"><input type="text" id="ns-'+id+'" aria-label="Новый шаг" placeholder="Новый шаг" maxlength="80">'+
@@ -1960,7 +1990,7 @@ function renderQuests(){
   const jarSum=q.jar?q.jar.items.reduce((a,x)=>a+(+x.sum||0),0):0;
   return `<div class="quest"><button class="qh" data-q="${esc(q.id)}" aria-expanded="${op}"><span class="e">${gameIcon('target')}</span><h3>${esc(q.t)}${q.due?`<div class="note" style="font-weight:600">${esc(q.due)}</div>`:''}</h3><span class="pr">${d}/${n}</span><span class="goal-toggle">${op?'Свернуть':'Развернуть'} ${gameIcon(op?'up':'chevron')}</span></button>
   <div class="qbar"><i style="width:${n?Math.round(d/n*100):0}%;background:var(--mint)"></i></div>
-  ${op?`${q.condition?`<p class="note goal-condition">Цель выполнена, когда: ${esc(q.condition)}</p>`:''}${d?`<p class="note goal-threads">${gameIcon('thread')} ${threadLabel(goalThreadCount(q))} при завершении цели</p>`:''}${suggestNext?`<button class="btn small ghost goal-next" data-a="plan" data-q="${esc(q.id)}" data-i="${nextIndex}">${gameIcon('cal')} Запланировать следующий шаг</button>`:''}<ul class="steps">${q.steps.map((s,i)=>{const dn=qStepDone(q,i);return `<li class="${dn?'dn':''}"><button class="chk" data-a="step" data-q="${esc(q.id)}" data-i="${i}" aria-pressed="${dn}" aria-label="${esc(s.t)}">${dn?gameIcon('check'):''}</button><span class="st">${esc(s.t)}${(()=>{const plan=S.events.find(e=>e.q===q.id&&e.k===s.id);return plan&&!dn?'<small class="note goal-step-date">'+gameIcon('cal')+' '+ddmm(plan.date)+'</small>':''})()}</span>${!dn&&!S.events.some(e=>e.q===q.id&&e.k===s.id)?`<button class="btn small ghost" data-a="plan" data-q="${esc(q.id)}" data-i="${i}" aria-label="Запланировать шаг">${gameIcon('cal')}</button>`:''}${stepCtl(q,i,n)}</li>`}).join('')}</ul>
+  ${op?`${q.condition?`<p class="note goal-condition">Цель выполнена, когда: ${esc(q.condition)}</p>`:''}${d?`<p class="note goal-threads">${gameIcon('thread')} ${threadLabel(goalThreadCount(q))} при завершении цели</p>`:''}${suggestNext?`<button class="btn small ghost goal-next" data-a="plan" data-q="${esc(q.id)}" data-i="${nextIndex}">${gameIcon('cal')} Запланировать следующий шаг</button>`:''}<details class="mini-disclosure goal-note" data-goal-note="${esc(q.id)}"${openGoalNotes.has(q.id)?' open':''}><summary>${gameIcon('int')} <span>Заметка к цели</span></summary><label class="editor-field"><textarea data-note-goal="${esc(q.id)}" aria-label="Заметка к цели" rows="3" maxlength="3000">${esc(q.note||'')}</textarea></label></details><ul class="steps">${q.steps.map((step,index)=>goalStepMarkup(q,step,index)).join('')}</ul>
   <details class="goal-step-editor"><summary>${gameIcon('plus')} Добавить шаг</summary><p class="note">Один шаг должен помещаться в один день.</p>${addRow(q,'Новый шаг')}</details>
   ${q.jar?`<div class="jar priv"><div class="row" style="justify-content:space-between"><b>${gameIcon('jar')} Копилка</b><span>${jarSum}${q.jar.target?' из '+q.jar.target:''} ${esc(q.jar.cur||'')}</span></div>${q.jar.target?`<div class="qbar"><i style="width:${Math.min(100,Math.round(jarSum/q.jar.target*100))}%"></i></div>`:''}
    <div class="row"><input type="number" id="js-${esc(q.id)}" placeholder="${G('Сколько отложила','Сколько отложил')}" min="0" inputmode="decimal" style="flex:1"><button class="btn small mint" data-a="jar" data-q="${esc(q.id)}">${G('Отложила','Отложил')}</button></div>
@@ -1971,7 +2001,9 @@ function renderQuests(){
 function qClick(e){
  const b=e.target.closest('[data-q]');if(!b)return;const q=S.quests.find(x=>x.id===b.dataset.q);if(!q)return;const a=b.dataset.a,i=+b.dataset.i;
  if(!a){openQ.has(q.id)?openQ.delete(q.id):openQ.add(q.id);sureX='';renderQuests();return}
+ if(a==='step-details'){const step=q.steps[i];if(!step)return;if(openGoalSteps.get(q.id)===step.id)openGoalSteps.delete(q.id);else openGoalSteps.set(q.id,step.id);sureX='';renderQuests();return}
  if(a==='plan'){const step=q.steps[i];if(step)openEv(null,{t:step.t,date:today(),allDay:true,stat:q.stat||'',q:q.id,k:step.id,xp:10,m:10});return}
+ if(a==='event'){const event=S.events.find(x=>x.q===q.id&&x.k===q.steps[i]?.id);if(event)openEv(event.id);return}
  if(a==='step'){const s=q.steps[i];const planned=S.events.find(x=>x.q===q.id&&x.k===s.id);if(planned){evToggle(planned.id);return}const ex=S.log.find(x=>x.q===q.id&&x.k===s.id);if(ex){remove(ex.id);return}add({q:q.id,k:s.id,t:s.t,stat:q.stat||null,dh:q.stat==='hp'?0.2:undefined,xp:10,m:10})}
  else if(a==='rep'){const s=q.steps[i];add({q:q.id,k:s.id,t:(q.e||'🌗')+' '+s.t,stat:q.stat||'brave',xp:15,m:15})}
  else if(a==='addstep'){const inp=$('ns-'+q.id);const t=inp&&inp.value.trim();if(!t)return;q.steps.push({id:uid(),t});save();renderQuests();$('ns-'+q.id).closest('details').open=true;$('ns-'+q.id).focus()}
@@ -1983,6 +2015,15 @@ function qClick(e){
  else if(a==='delq'){const k='q:'+q.id;if(sureX!==k){sureX=k;renderQuests();return}S.quests=S.quests.filter(x=>x!==q);sureX='';save();renderAll()}
 }
 $('goals').addEventListener('click',qClick);
+$('goals').addEventListener('toggle',event=>{
+ const id=event.target.dataset.goalNote;if(!id)return;
+ if(event.target.open)openGoalNotes.add(id);else openGoalNotes.delete(id);
+},true);
+$('goals').addEventListener('input',event=>{
+ const field=event.target,q=S.quests.find(goal=>goal.id===field.dataset.noteGoal);if(!q)return;
+ const target=field.dataset.noteStep?q.steps.find(step=>step.id===field.dataset.noteStep):q;
+ if(target){target.note=field.value;saveNoteSoon()}
+});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('ns-')){const q=e.target.id.slice(3);const b=document.querySelector(`[data-a="addstep"][data-q="${CSS.escape(q)}"]`);if(b)b.click()}});
 $('nqAddStep').addEventListener('click',()=>{
  const parent=$('goalSteps');

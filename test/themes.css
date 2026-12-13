@@ -448,3 +448,28 @@ body[data-theme=observatory] .cmh{border-color:var(--metal)}
 .story-text{padding:16px clamp(16px,5vw,24px) 20px}
 .story-text h2{margin:0;color:var(--gold);font-family:Georgia,serif}
 .story-text form{display:flex;justify-content:flex-end}
+.hero-actions{display:flex;justify-content:flex-end;gap:5px;flex-wrap:wrap}
+.hero-actions #profileOpen{display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:4px 8px;font-size:11px}
+.hero-actions #profileOpen svg{color:var(--gold)}
+.profile-page,.chronicles-page{max-width:560px;margin:auto}
+.profile-back{margin-bottom:12px}
+.profile-title{margin-bottom:12px;background:linear-gradient(120deg,var(--panel),var(--panel2))}
+.profile-title h2,.profile-title p{margin:0}
+.profile-title p,.profile-section small{color:var(--mute)}
+.profile-section{width:100%;margin-bottom:10px;text-align:left;color:var(--ink)}
+button.profile-section{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;cursor:pointer}
+.profile-section small{display:block}
+#chroniclesIcon{color:var(--gold)}
+.profile-wardrobe summary{font-weight:800;cursor:pointer}
+.story-chapter h3{font-family:Georgia,serif;margin:10px 0;color:var(--gold)}
+.story-pick{display:grid;gap:0;overflow:hidden;padding:0;border:1px solid var(--line);border-radius:20px;background:var(--panel);box-shadow:0 9px 25px var(--shadow)}
+.story-pick-art{width:100%;height:clamp(120px,25vh,206px);background:linear-gradient(0deg,#151c2944,transparent 48%),url('assets/observatory-dawn.webp') center 42%/cover}
+.story-pick-label{display:flex;align-items:center;gap:8px;padding:12px 15px;color:var(--ink)}
+#storyIcon{color:var(--gold)}
+#cmMoment{justify-self:start;color:#67491e;background:#f7e8c8;border:1px solid #d8bd89;border-radius:9px;padding:4px 10px;font:700 16px Georgia,serif}
+@keyframes first-echo-open{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes first-echo-image{from{opacity:.3;clip-path:inset(0 0 38% 0)}to{opacity:1;clip-path:inset(0)}}
+@media(prefers-reduced-motion:no-preference){
+ .story-dialog[open].story-first-reveal{animation:first-echo-open .52s cubic-bezier(.22,1,.36,1) both}
+ .story-dialog[open].story-first-reveal>img{animation:first-echo-image .75s ease-out both}
+}

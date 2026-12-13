@@ -352,7 +352,7 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
     </div>
     <div class="who">
       <div class="hero-summary">
-       <div class="hero-heading"><div class="hero-identity"><h1 id="pName"></h1><div class="hero-race"><span id="pRace"></span><span id="pClsWrap" hidden> · <span class="cls" id="pCls"></span></span></div></div><button type="button" class="btn ghost" id="sChangeHero">Сменить героя</button></div>
+       <div class="hero-heading"><div class="hero-identity"><h1 id="pName"></h1><div class="hero-race"><span id="pRace"></span><span id="pClsWrap" hidden> · <span class="cls" id="pCls"></span></span></div></div><div class="hero-actions"><button type="button" class="btn ghost" id="sChangeHero">Сменить героя</button><button type="button" class="btn ghost" id="profileOpen">Профиль</button></div></div>
        <div class="note" id="pMore"></div>
        <div class="note" id="pNext"></div>
        <div class="xpbar" id="heroXpTrack"><i id="pBar"></i></div><button type="button" class="btn mint hero-invest" id="heroInvest" hidden></button>
@@ -369,10 +369,6 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
   </div>
   <div class="skills-heading"><h2>Навыки</h2><small id="echoLifetime" hidden></small></div>
   <div class="stats" id="stats"></div>
-  <section class="story-collection" id="storyCollection" hidden>
-   <h2>Истории</h2>
-   <button type="button" class="card story-pick" id="storyOpen"><span id="storyIcon" aria-hidden="true"></span><strong>Первое эхо</strong><small id="storyUnread">Новая история</small></button>
-  </section>
   <h2>Победы сегодня</h2>
   <ul class="wins" id="wins"></ul>
   <div class="row" style="margin-top:6px"><button class="btn small ghost" id="winsMore" hidden>Показать все</button></div>
@@ -389,6 +385,20 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
   </details>
 </section>
 
+<section data-tab="profile" class="profile-page" hidden>
+ <button type="button" class="btn ghost profile-back" id="profileBack">‹ К герою</button>
+ <div class="card profile-title"><h2 id="profileName"></h2><p id="profileRace"></p></div>
+ <button type="button" class="card profile-section" id="chroniclesOpen"><span id="chroniclesIcon" aria-hidden="true"></span><span><strong>Хроники</strong><small id="chroniclesHint"></small></span><span aria-hidden="true">›</span></button>
+ <details class="card profile-section profile-wardrobe"><summary>Гардероб</summary><p class="note">Базовый образ</p></details>
+</section>
+<section data-tab="stories" class="chronicles-page" id="storyCollection" hidden>
+ <button type="button" class="btn ghost profile-back" id="chroniclesBack">‹ К профилю</button>
+ <h2>Хроники</h2>
+ <section class="story-chapter" aria-labelledby="chapterOne">
+  <h3 id="chapterOne">Глава 1</h3>
+  <button type="button" class="story-pick" id="storyOpen"><span class="story-pick-art" aria-hidden="true"></span><span class="story-pick-label"><span id="storyIcon" aria-hidden="true"></span><strong>Первое эхо</strong><small id="storyUnread">Новое</small></span></button>
+ </section>
+</section>
 <section data-tab="day" hidden>
   <h2>Сегодня</h2>
   <div class="card day-mana"><div class="row" style="justify-content:space-between"><b id="dManaLabel">Мана</b><b id="dMana">—</b></div><div class="xpbar"><i id="dManaBar"></i></div><div class="note" id="dManaTxt"></div></div>
@@ -497,7 +507,7 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
 
 <div class="over intro" id="welcome" role="dialog" aria-modal="true" aria-labelledby="introTitle" hidden><div class="card intro-panel" id="wiz"></div></div>
 
-<div id="cm" hidden><div class="cmh" id="cmH"></div><div class="cmb" id="cmB" role="dialog" aria-live="polite"><span id="cmGuide" hidden></span><b id="cmT"></b><div id="cmP"></div><div class="row"><span class="note" id="cmN"></span><button class="x" id="cmSkip" style="margin-left:auto">пропустить</button><button class="btn small" id="cmNext">Дальше</button></div></div></div>
+<div id="cm" hidden><div class="cmh" id="cmH"></div><div class="cmb" id="cmB" role="dialog" aria-live="polite"><span id="cmGuide" hidden></span><span id="cmMoment" hidden></span><b id="cmT"></b><div id="cmP"></div><div class="row"><span class="note" id="cmN"></span><button class="x" id="cmSkip" style="margin-left:auto">пропустить</button><button class="btn small" id="cmNext">Дальше</button></div></div></div>
 <dialog id="habitSetup" class="card setup-dialog" aria-labelledby="setupTitle"><form id="setupForm"></form></dialog>
 <dialog id="firstEchoStory" class="card story-dialog" aria-labelledby="firstEchoTitle">
  <img src="assets/observatory-dawn.webp" alt="Обсерватория над облаками" loading="lazy" decoding="async">
@@ -746,8 +756,13 @@ function settleSkillEcho(id){
  if(current.k<=reached)return 0;
  let earned=0;
  for(let n=reached+1;n<=current.k;n++)earned+=skillCost(n);
+ const first=!firstEchoUnlocked();
  S.skillReached[id]=current.k;
  S.echoLifetime+=earned;
+ if(first&&S.onb>=2){
+  const profile=S;
+  setTimeout(()=>{if(S===profile&&firstEchoUnlocked()&&lvl(statPts(id),skillCost).k>=current.k)showFirstEchoGuide(id,current.k,earned)},350);
+ }
  return earned;
 }
 const echoAmount=n=>gameIcon('echo')+' '+n+' Эхо';
@@ -941,7 +956,11 @@ function renderMe(){
  $('hLvl').textContent='ур. '+lv;$('pLvl').textContent=lv;
  $('hCoins').hidden=!personalEdition();$('hCoins').textContent='🪙 '+coins();
  const threads=threadBalance();$('hThreads').hidden=!threads;$('hThreads').innerHTML=gameIcon('thread')+' '+threads+' '+pl(threads,['Нить','Нити','Нитей']);
- $('storyCollection').hidden=!firstEchoUnlocked();
+ $('profileOpen').hidden=personalEdition();
+ $('profileName').textContent=P.name;
+ $('profileRace').textContent=P.race||'';
+ $('chroniclesOpen').disabled=!firstEchoUnlocked();
+ $('chroniclesHint').textContent=firstEchoUnlocked()?(S.firstEchoRead?'Главы и истории':'Доступна новая история'):'Откроются при первом повышении навыка';
  $('storyUnread').hidden=!!S.firstEchoRead;
  $('hEcho').hidden=personalEdition();const available=personalEdition()?S.echoLifetime:availableEcho();
  $('hEcho').innerHTML=echoAmount(available);$('hEcho').setAttribute('aria-label','Доступно: '+available+' Эхо из '+S.echoLifetime+' заработанных');
@@ -993,9 +1012,15 @@ function renderMe(){
 }
 $('storyOpen').onclick=()=>{
  if(!firstEchoUnlocked()||CM)return;
- $('firstEchoStory').showModal();
+ const dialog=$('firstEchoStory');
+ dialog.classList.toggle('story-first-reveal',!S.firstEchoRead);
+ dialog.showModal();
  if(!S.firstEchoRead){S.firstEchoRead=true;save();$('storyUnread').hidden=true}
 };
+$('profileOpen').onclick=()=>go('profile');
+$('profileBack').onclick=()=>go('me');
+$('chroniclesOpen').onclick=()=>go('stories');
+$('chroniclesBack').onclick=()=>go('profile');
 $('winsMore').onclick=()=>{winsAll=!winsAll;renderMe()};
 function renderMana(){const m=mana(),pc=Math.max(0,Math.min(100,Math.round(m.left/m.max*100)));
  $('mBar').style.width=pc+'%';$('mTxt').innerHTML=gameIcon('mana')+'<span>Мана '+Math.max(0,m.left)+'/'+m.max+'</span>';
@@ -2099,11 +2124,12 @@ $('setBox').addEventListener('click',e=>{
 });
 
 // ===== вкладки =====
-const TABS=['me','day','cal','quests','shop','body','set'];
+const heroPages=['profile','stories'];
+const TABS=['me','day','cal','quests','shop','body','set',...heroPages];
 const modLocked=t=>!!S&&t!=='me'&&t!=='set'&&(t!=='cal'||personalEdition())&&!(t==='day'&&S.onb>=2)&&!(S.unl||[]).includes(t);
-const modOn=t=>(t!=='shop'||personalEdition())&&(!S||((!S.mods||S.mods[t]!==0)&&!modLocked(t)));
+const modOn=t=>heroPages.includes(t)?!personalEdition()&&(t!=='stories'||firstEchoUnlocked()):(t!=='shop'||personalEdition())&&(!S||((!S.mods||S.mods[t]!==0)&&!modLocked(t)));
 function applyMods(){document.querySelectorAll('#tabs button').forEach(b=>{b.hidden=!modOn(b.dataset.go)});const cur=(document.querySelector('[data-tab]:not([hidden])')||{}).dataset;if(cur&&!modOn(cur.tab))go('me')}
-function go(t){if(!TABS.includes(t)||(S&&S.show&&t==='body')||!modOn(t))t='me';document.body.dataset.view=t;document.querySelectorAll('[data-tab]').forEach(s=>s.hidden=s.dataset.tab!==t);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===t?'page':'false'));try{history.replaceState(null,'','#'+t)}catch(e){}window.scrollTo(0,0);if(t==='set'){setPage=null;setItem=null;renderSet()}if(t==='cal'){cMode='month';cRef=today();cDay=null;renderCal()}}
+function go(t){if(!TABS.includes(t)||(S&&S.show&&t==='body')||!modOn(t))t='me';document.body.dataset.view=t;document.querySelectorAll('[data-tab]').forEach(s=>s.hidden=s.dataset.tab!==t);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===(heroPages.includes(t)?'me':t)?'page':'false'));try{history.replaceState(null,'','#'+t)}catch(e){}window.scrollTo(0,0);if(t==='set'){setPage=null;setItem=null;renderSet()}if(t==='cal'){cMode='month';cRef=today();cDay=null;renderCal()}}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.go)});
 $('gear').onclick=()=>go('set');
 
@@ -2300,6 +2326,22 @@ const TOURS={
  quests:[tabStep('quests'),{t:'quests',sel:'#goals',h:'Квесты',p:'Большая цель по шагам. Закрытый квест станет ачивкой.'}],
  body:[tabStep('body'),{t:'body',sel:()=>$('wK').closest('.card'),h:'Тело',p:'Записывай вес — увидишь график. В режиме показа раздел спрятан.'}]};
 let CM=null,cmQ=[];
+function showFirstEchoGuide(id,level,earned){
+ if(!firstEchoUnlocked()||S.firstEchoRead||intro||document.querySelector('dialog[open]'))return;
+ const skill=statById(id);
+ const skillCard=()=>$('stats').querySelector('[data-st="'+CSS.escape(id)+'"]')||
+  (skill?.p&&$('stats').querySelector('[data-st="'+CSS.escape(skill.p)+'"]'))||document.querySelector('.skills-heading');
+ $('toast').classList.remove('on');
+ coach([
+  {t:'me',sel:skillCard,symbol:skillSymbol(skill),moment:'Уровень '+level,h:skill?'Новый уровень · '+skill.n:'Новый уровень навыка',
+   p:'Твои дела развили этот навык. За новый уровень Эхо поступает в Поток.'},
+  {t:'me',sel:'#hEcho',symbol:'echo',moment:'+'+earned+' Эхо',h:'Эхо в Потоке',
+   p:'Из Потока ты можешь передать Эхо выбранному герою.',next:'К профилю'},
+  {t:'profile',sel:'#chroniclesOpen',symbol:'int',h:'Открылись Хроники',
+   p:'Твои действия открывают главы мира Изы и отдельные истории о героях.',next:'Открыть Хроники'},
+  {t:'stories',sel:'#storyOpen',symbol:'int',h:'Первая глава',p:'«Первое эхо» уже открыто. К нему можно вернуться в любое время.',next:'Читать',finish:()=>$('storyOpen').click()}
+ ]);
+}
 const cmTxt=v=>typeof v==='function'?v():v;
 function cmEls(st){const s=typeof st.sel==='function'?st.sel():st.sel;return (Array.isArray(s)?s:[s]).map(x=>typeof x==='string'?document.querySelector(x):x).filter(Boolean)}
 const SNAPK=['log','feel','bought','events','ach'];
@@ -2313,29 +2355,32 @@ function cmShow(){const st=CM.steps[CM.i];if(st.if&&!st.if()){cmNext();return}
  const needsScroll=q.top<Math.max(9,header.bottom+9)||q.bottom>innerHeight-130;
  if(needsScroll)els[0].scrollIntoView({block:'center',behavior:reduced?'instant':'smooth'});
  const B=$('cmB'),H=$('cmH'),last=CM.i===CM.steps.length-1;
+ const moment=$('cmMoment');moment.hidden=!st.moment;moment.textContent=st.moment||'';
  $('cmT').innerHTML=gameIcon(st.symbol||'me')+' '+esc(cmTxt(st.h));$('cmP').textContent=cmTxt(st.p);
  $('cmN').textContent=CM.steps.length>1?(CM.i+1)+'/'+CM.steps.length:'';
- $('cmNext').hidden=st.act==='tap';$('cmNext').textContent=last?'Поехали!':'Дальше';$('cmSkip').hidden=last;
+ $('cmNext').hidden=st.act==='tap';$('cmNext').textContent=st.next||(last?'Поехали!':'Дальше');$('cmSkip').hidden=last;
  H.classList.toggle('tap',st.act==='tap');$('cm').hidden=false;
  cmPos();if(!cmRaf)cmLoop();
  CM.bubbleMotion?.cancel();CM.haloMotion?.cancel();
  if(!reduced){
   CM.bubbleMotion=B.animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:280,delay:needsScroll?65:0,fill:'backwards',easing:'cubic-bezier(.22,1,.36,1)'});
-  CM.haloMotion=H.animate([{opacity:.48},{opacity:1}],{duration:280,easing:'ease-out'});
+  CM.haloMotion=H.animate(st.moment?[{opacity:.5,borderColor:'#9a754b'},{opacity:1,borderColor:'#ffefb7'},{opacity:1,borderColor:'#9a754b'}]:[{opacity:.48},{opacity:1}],{duration:st.moment?760:280,easing:'ease-out'});
  }
+ CM.momentMotion?.cancel();
+ if(st.moment&&!reduced)CM.momentMotion=moment.animate([{opacity:0,transform:'translateY(9px) scale(.84)'},{opacity:1,transform:'translateY(-3px) scale(1.06)',offset:.64},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:660,delay:needsScroll?190:100,fill:'backwards',easing:'ease-out'});
 }
 function cmPos(){if(!CM)return;const els=cmEls(CM.steps[CM.i]);if(!els.length)return;let r={l:1e9,t:1e9,r:-1e9,b:-1e9};for(const e of els){const q=e.getBoundingClientRect();r.l=Math.min(r.l,q.left);r.t=Math.min(r.t,q.top);r.r=Math.max(r.r,q.right);r.b=Math.max(r.b,q.bottom)}
  const p=6,h=$('cmH');h.style.left=(r.l-p)+'px';h.style.top=(r.t-p)+'px';h.style.width=(r.r-r.l+2*p)+'px';h.style.height=(r.b-r.t+2*p)+'px';
  const B=$('cmB'),bh=B.offsetHeight,vh=innerHeight;let y=r.b+p+12;if(y+bh>vh-8)y=r.t-p-12-bh;if(y<8)y=Math.min(vh-bh-8,Math.max(8,r.b+p+12));B.style.top=y+'px'}
 let cmRaf=0;function cmLoop(){cmPos();cmRaf=CM?requestAnimationFrame(cmLoop):0}
-function cmNext(){if(!CM)return;if(CM.i>=CM.steps.length-1){cmEnd();return}CM.i++;cmShow()}
-function cmEnd(){const was=CM;CM=null;$('cm').hidden=true;was?.bubbleMotion?.cancel();was?.haloMotion?.cancel();drawPic();
+function cmNext(){if(!CM)return;if(CM.i>=CM.steps.length-1){const finish=CM.steps[CM.i].finish;cmEnd();finish?.();return}CM.i++;cmShow()}
+function cmEnd(){const was=CM;CM=null;$('cm').hidden=true;was?.bubbleMotion?.cancel();was?.haloMotion?.cancel();was?.momentMotion?.cancel();drawPic();
  if(was&&was.snap){const o=JSON.parse(was.snap);let ch=false;SNAPK.forEach((k,i)=>{if(JSON.stringify(S[k])!==JSON.stringify(o[i])){S[k]=o[i];ch=true}});if(ch){save();renderAll()}}
  if(was&&was.steps===CORE){renderMe();renderDay();if(S.onb<2){S.onb=2;save();applyMods();go('day');openHabitSetup();setTimeout(checkUnl,600)}}if(cmQ.length)setTimeout(()=>coach(cmQ.shift()),300)}
 $('cmNext').onclick=cmNext;
 $('cmSkip').onclick=()=>{if(!CM)return;for(const st of CM.steps.slice(CM.i))if(st.unl&&!S.unl.includes(st.unl))S.unl.push(st.unl);save();cmEnd();applyMods()};
 // пока идёт обучение — нажимается только подсвеченное
-const cmBlock=e=>{if(!CM||e.target.closest('#cmB,#lvup,#toast,#testRestart'))return;const st=CM.steps[CM.i];if(st.act==='tap'&&cmEls(st).some(el=>el.contains(e.target))){if(e.type==='click'&&(!st.tap||e.target.closest(st.tap))&&!CM.adv){const lesson=CM,index=CM.i;CM.adv=1;setTimeout(()=>{if(CM===lesson&&CM.i===index){CM.adv=0;cmNext()}},220)}return}e.preventDefault();e.stopPropagation()};
+const cmBlock=e=>{if(!CM||e.target.closest('#cmB,#lvup,#toast,#testRestart'))return;const st=CM.steps[CM.i];if((st.act==='tap'||st.finish)&&cmEls(st).some(el=>el.contains(e.target))){if(e.type==='click'&&(!st.tap||e.target.closest(st.tap))&&!CM.adv){const lesson=CM,index=CM.i;CM.adv=1;setTimeout(()=>{if(CM===lesson&&CM.i===index){CM.adv=0;cmNext()}},220)}return}e.preventDefault();e.stopPropagation()};
 ['click','pointerdown','touchstart'].forEach(t=>document.addEventListener(t,cmBlock,{capture:true,passive:false}));
 // разделы по уровням
 const cmQd=new Set();
@@ -2371,7 +2416,9 @@ function renderAll(skipSet){applyMods();applyGender();renderMe();renderDay();ren
  $('testRestart').innerHTML=gameIcon('reset');
  $('dManaLabel').innerHTML=gameIcon('mana')+' Мана';
  for(const button of $('tabs').querySelectorAll('[data-go]'))button.querySelector('span').innerHTML=gameIcon(button.dataset.go);
- $('sChangeHero').innerHTML=gameIcon('switch')+' Сменить героя';
+ $('sChangeHero').innerHTML=gameIcon('switch')+' Сменить';
+ $('profileOpen').innerHTML=gameIcon('me')+' Профиль';
+ $('chroniclesIcon').innerHTML=gameIcon('int');
  $('achLabel').innerHTML=gameIcon('badge')+' Ачивки';
  $('storyIcon').innerHTML=gameIcon('int');
  $('gear').innerHTML=gameIcon('gear');

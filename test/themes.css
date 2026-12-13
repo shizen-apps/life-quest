@@ -472,3 +472,6 @@ button.profile-section{display:grid;grid-template-columns:auto 1fr auto;align-it
  .story-dialog[open].story-first-reveal{animation:first-echo-open .52s cubic-bezier(.22,1,.36,1) both}
  .story-dialog[open].story-first-reveal>img{animation:first-echo-image .75s ease-out both}
 }
+.echo-in-flight{position:fixed;z-index:1;pointer-events:none;display:flex;align-items:center;gap:5px;padding:6px 11px;border:1px solid #f9e2ad;border-radius:999px;background:#ffebbe;color:#473017;box-shadow:0 0 18px 6px #efcb6488;white-space:nowrap;font-weight:900;font-size:15px}
+.echo-in-flight .lq-icon{width:16px;height:16px}
+#echoCounter{font-variant-numeric:tabular-nums}

@@ -388,12 +388,13 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
 <section data-tab="profile" class="profile-page" hidden>
  <button type="button" class="btn ghost profile-back" id="profileBack">‹ К герою</button>
  <div class="card profile-title"><h2 id="profileName"></h2><p id="profileRace"></p></div>
- <button type="button" class="card profile-section" id="chroniclesOpen"><span id="chroniclesIcon" aria-hidden="true"></span><span><strong>Хроники</strong><small id="chroniclesHint"></small></span><span aria-hidden="true">›</span></button>
+ <button type="button" class="card profile-section" id="chroniclesOpen"><span id="chroniclesIcon" aria-hidden="true"></span><span><strong>Хроники мира</strong><small id="chroniclesHint"></small></span><span aria-hidden="true">›</span></button>
+ <details class="card profile-section profile-wardrobe"><summary>Истории героя</summary><p class="note">У этого героя пока нет открытых личных историй.</p></details>
  <details class="card profile-section profile-wardrobe"><summary>Гардероб</summary><p class="note">Базовый образ</p></details>
 </section>
 <section data-tab="stories" class="chronicles-page" id="storyCollection" hidden>
  <button type="button" class="btn ghost profile-back" id="chroniclesBack">‹ К профилю</button>
- <h2>Хроники</h2>
+ <h2>Хроники мира</h2>
  <section class="story-chapter" aria-labelledby="chapterOne">
   <h3 id="chapterOne">Глава 1</h3>
   <button type="button" class="story-pick" id="storyOpen"><span class="story-pick-art" aria-hidden="true"></span><span class="story-pick-label"><span id="storyIcon" aria-hidden="true"></span><strong>Первое эхо</strong><small id="storyUnread">Новое</small></span></button>
@@ -960,10 +961,10 @@ function renderMe(){
  $('profileName').textContent=P.name;
  $('profileRace').textContent=P.race||'';
  $('chroniclesOpen').disabled=!firstEchoUnlocked();
- $('chroniclesHint').textContent=firstEchoUnlocked()?(S.firstEchoRead?'Главы и истории':'Доступна новая история'):'Откроются при первом повышении навыка';
+ $('chroniclesHint').textContent=firstEchoUnlocked()?(S.firstEchoRead?'Главы об Изе':'Доступна новая глава'):'Откроются при первом повышении навыка';
  $('storyUnread').hidden=!!S.firstEchoRead;
  $('hEcho').hidden=personalEdition();const available=personalEdition()?S.echoLifetime:availableEcho();
- $('hEcho').innerHTML=echoAmount(available);$('hEcho').setAttribute('aria-label','Доступно: '+available+' Эхо из '+S.echoLifetime+' заработанных');
+ $('hEcho').innerHTML=gameIcon('echo')+' <span id="echoCounter">'+available+'</span> Эхо';$('hEcho').setAttribute('aria-label','Доступно: '+available+' Эхо из '+S.echoLifetime+' заработанных');
  $('hEcho').dataset.hint='Поток Эхо. За всё время '+S.echoLifetime+' Эхо.';
  $('traitsHeading').hidden=$('traitsCards').hidden=!personalEdition();
  const old=personalEdition(),ready=heroById.has(P.hero),maxed=lv>=HERO_MAX,price=HERO_STEP_PRICE[lv+1];
@@ -2333,12 +2334,12 @@ function showFirstEchoGuide(id,level,earned){
   (skill?.p&&$('stats').querySelector('[data-st="'+CSS.escape(skill.p)+'"]'))||document.querySelector('.skills-heading');
  $('toast').classList.remove('on');
  coach([
-  {t:'me',sel:skillCard,symbol:skillSymbol(skill),moment:'Уровень '+level,h:skill?'Новый уровень · '+skill.n:'Новый уровень навыка',
+  {t:'me',sel:skillCard,symbol:skillSymbol(skill),moment:'Уровень '+level,h:skill?'Новый уровень · '+skill.n:'Новый уровень навыка',levelReward:true,
    p:'Твои дела развили этот навык. За новый уровень Эхо поступает в Поток.'},
-  {t:'me',sel:'#hEcho',symbol:'echo',moment:'+'+earned+' Эхо',h:'Эхо в Потоке',
+  {t:'me',sel:'#hEcho',symbol:'echo',moment:'+'+earned+' Эхо',echoReward:earned,h:'Эхо в Потоке',
    p:'Из Потока ты можешь передать Эхо выбранному герою.',next:'К профилю'},
-  {t:'profile',sel:'#chroniclesOpen',symbol:'int',h:'Открылись Хроники',
-   p:'Твои действия открывают главы мира Изы и отдельные истории о героях.',next:'Открыть Хроники'},
+  {t:'profile',sel:'#chroniclesOpen',symbol:'int',h:'Открылись Хроники мира',
+   p:'Здесь открываются главы об Изе. У каждого героя есть свой раздел для личных историй.',next:'Открыть Хроники'},
   {t:'stories',sel:'#storyOpen',symbol:'int',h:'Первая глава',p:'«Первое эхо» уже открыто. К нему можно вернуться в любое время.',next:'Читать',finish:()=>$('storyOpen').click()}
  ]);
 }
@@ -2346,7 +2347,44 @@ const cmTxt=v=>typeof v==='function'?v():v;
 function cmEls(st){const s=typeof st.sel==='function'?st.sel():st.sel;return (Array.isArray(s)?s:[s]).map(x=>typeof x==='string'?document.querySelector(x):x).filter(Boolean)}
 const SNAPK=['log','feel','bought','events','ach'];
 function coach(steps){if(CM){cmQ.push(steps);return}CM={steps,i:0,snap:JSON.stringify(SNAPK.map(k=>S[k]))};$('cmGuide').hidden=personalEdition();$('cmGuide').innerHTML=gameIcon('observatory')+' Астра';drawPic();if(steps===CORE)renderDay();cmShow()}
-function cmShow(){const st=CM.steps[CM.i];if(st.if&&!st.if()){cmNext();return}
+function animateEchoDeposit(earned,delay){
+ const counter=$('echoCounter'),pill=$('hEcho'),moment=$('cmMoment');
+ const total=availableEcho(),from=Math.max(0,total-earned);
+ counter.textContent=from;
+ let flight,token,landing,frame;
+ const timer=setTimeout(()=>{
+  const source=moment.getBoundingClientRect(),destination=pill.getBoundingClientRect();
+  token=document.createElement('span');token.className='echo-in-flight';token.setAttribute('aria-hidden','true');
+  token.innerHTML=gameIcon('echo')+' +'+earned;
+  $('cm').append(token);
+  token.style.left=source.left+source.width/2+'px';
+  token.style.top=source.top+source.height/2+'px';
+  const x=destination.left+destination.width/2-source.left-source.width/2;
+  const y=destination.top+destination.height/2-source.top-source.height/2;
+  flight=token.animate([
+   {transform:'translate(-50%,-50%) scale(.85)',opacity:0},
+   {transform:'translate(-50%,calc(-50% - 10px)) scale(1.1)',opacity:1,offset:.22},
+   {transform:`translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) scale(.45)`,opacity:.8}
+  ],{duration:620,easing:'cubic-bezier(.36,.06,.35,1)',fill:'forwards'});
+  flight.onfinish=()=>{
+   token.remove();
+   landing=pill.animate([{transform:'scale(1)'},{transform:'scale(1.15)',filter:'brightness(1.3)',offset:.42},{transform:'scale(1)'}],{duration:390,easing:'ease-out'});
+   const start=performance.now();
+   function count(now){
+    const progress=Math.min(1,(now-start)/410);
+    counter.textContent=from+Math.round((total-from)*(1-(1-progress)**2));
+    if(progress<1)frame=requestAnimationFrame(count);
+   }
+   frame=requestAnimationFrame(count);
+  };
+ },delay);
+ return ()=>{
+  clearTimeout(timer);cancelAnimationFrame(frame);
+  if(flight){flight.onfinish=null;flight.cancel()}
+  landing?.cancel();token?.remove();counter.textContent=availableEcho();
+ };
+}
+function cmShow(){CM.rewardCleanup?.();CM.rewardCleanup=null;const st=CM.steps[CM.i];if(st.if&&!st.if()){cmNext();return}
  if(st.unl&&!S.unl.includes(st.unl)){S.unl.push(st.unl);save();applyMods()}
  if(st.t&&document.querySelector('[data-tab]:not([hidden])')?.dataset.tab!==st.t)go(st.t);
  const els=cmEls(st);if(!els.length){cmNext();return}
@@ -2368,13 +2406,19 @@ function cmShow(){const st=CM.steps[CM.i];if(st.if&&!st.if()){cmNext();return}
  }
  CM.momentMotion?.cancel();
  if(st.moment&&!reduced)CM.momentMotion=moment.animate([{opacity:0,transform:'translateY(9px) scale(.84)'},{opacity:1,transform:'translateY(-3px) scale(1.06)',offset:.64},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:660,delay:needsScroll?190:100,fill:'backwards',easing:'ease-out'});
+ if(st.levelReward&&!reduced){
+  const badge=els[0].querySelector('.t b');
+  const pulse=badge?.animate([{transform:'scale(1)'},{transform:'scale(1.48)',color:'var(--gold)',offset:.45},{transform:'scale(1)'}],{duration:650,delay:needsScroll?300:120,easing:'ease-out'});
+  CM.rewardCleanup=()=>pulse?.cancel();
+ }
+ if(st.echoReward&&!reduced)CM.rewardCleanup=animateEchoDeposit(st.echoReward,needsScroll?430:250);
 }
 function cmPos(){if(!CM)return;const els=cmEls(CM.steps[CM.i]);if(!els.length)return;let r={l:1e9,t:1e9,r:-1e9,b:-1e9};for(const e of els){const q=e.getBoundingClientRect();r.l=Math.min(r.l,q.left);r.t=Math.min(r.t,q.top);r.r=Math.max(r.r,q.right);r.b=Math.max(r.b,q.bottom)}
  const p=6,h=$('cmH');h.style.left=(r.l-p)+'px';h.style.top=(r.t-p)+'px';h.style.width=(r.r-r.l+2*p)+'px';h.style.height=(r.b-r.t+2*p)+'px';
  const B=$('cmB'),bh=B.offsetHeight,vh=innerHeight;let y=r.b+p+12;if(y+bh>vh-8)y=r.t-p-12-bh;if(y<8)y=Math.min(vh-bh-8,Math.max(8,r.b+p+12));B.style.top=y+'px'}
 let cmRaf=0;function cmLoop(){cmPos();cmRaf=CM?requestAnimationFrame(cmLoop):0}
 function cmNext(){if(!CM)return;if(CM.i>=CM.steps.length-1){const finish=CM.steps[CM.i].finish;cmEnd();finish?.();return}CM.i++;cmShow()}
-function cmEnd(){const was=CM;CM=null;$('cm').hidden=true;was?.bubbleMotion?.cancel();was?.haloMotion?.cancel();was?.momentMotion?.cancel();drawPic();
+function cmEnd(){const was=CM;CM=null;$('cm').hidden=true;was?.bubbleMotion?.cancel();was?.haloMotion?.cancel();was?.momentMotion?.cancel();was?.rewardCleanup?.();drawPic();
  if(was&&was.snap){const o=JSON.parse(was.snap);let ch=false;SNAPK.forEach((k,i)=>{if(JSON.stringify(S[k])!==JSON.stringify(o[i])){S[k]=o[i];ch=true}});if(ch){save();renderAll()}}
  if(was&&was.steps===CORE){renderMe();renderDay();if(S.onb<2){S.onb=2;save();applyMods();go('day');openHabitSetup();setTimeout(checkUnl,600)}}if(cmQ.length)setTimeout(()=>coach(cmQ.shift()),300)}
 $('cmNext').onclick=cmNext;

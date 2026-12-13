@@ -39,7 +39,7 @@
 </script>
 <link rel="stylesheet" href="hero-art.css">
 <link rel="stylesheet" href="game-intro.css">
-<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="themes.css?v=47">
 <style>
 /* Иза v2: тёмный минимализм, пастельные акценты. Всё настраивается во вкладке «Настройка». */
 :root{--bg:#15171c;--panel:#1d2027;--panel2:#252932;--line:#2f3440;--ink:#eef1f6;--mute:#98a1b3;--blue:#8ec5ff;--mint:#9be3c0;--pink:#f6a5c0;--gold:#f5d76e;--bad:#c9a0ff;--H:44px}
@@ -511,7 +511,10 @@ body:has(#welcome:not([hidden])) .testbar{visibility:hidden}
 <div id="cm" hidden><div class="cmh" id="cmH"></div><div class="cmb" id="cmB" role="dialog" aria-live="polite"><span id="cmGuide" hidden></span><span id="cmMoment" hidden></span><b id="cmT"></b><div id="cmP"></div><div class="row"><span class="note" id="cmN"></span><button class="x" id="cmSkip" style="margin-left:auto">пропустить</button><button class="btn small" id="cmNext">Дальше</button></div></div></div>
 <dialog id="habitSetup" class="card setup-dialog" aria-labelledby="setupTitle"><form id="setupForm"></form></dialog>
 <dialog id="firstEchoStory" class="card story-dialog" aria-labelledby="firstEchoTitle">
- <div class="story-illustration"><img src="assets/observatory-dawn.webp" alt="Обсерватория над облаками" decoding="async"></div>
+ <div class="story-cover" aria-hidden="true"><span id="storyCoverMark"></span><span class="story-cover-title">Первое эхо</span></div>
+ <div class="story-illustration">
+  <img src="assets/observatory-dawn.webp" alt="Обсерватория над облаками" decoding="async">
+ </div>
  <div class="story-text">
   <h2 id="firstEchoTitle" tabindex="-1" autofocus>Первое эхо</h2>
   <p>В Изе говорят: что отдашь, то вернётся тебе вдвойне.</p>
@@ -669,8 +672,6 @@ function fill(o){
  for(const h of o.habits){if(h.m==null)h.m=h.stat==='str'?20:h.type==='count'?0:5}
  if(o.edition!=='yana'){
   for(const h of o.habits)syncStepReward(h,o.events);
-  for(const h of o.habits)if(h.id==='steady-work'){h.m=5;h.xp=h.stat?5:0}
-  for(const e of o.events)if(e.habit==='steady-work'&&!e.done){e.m=5;e.xp=e.stat?5:0}
   for(const [retired,active] of Object.entries(RETIRED_HEROES)){
    if(o.heroLevels[retired]>1)o.heroLevels[active]=Math.max(o.heroLevels[retired],o.heroLevels[active]||1);
   }
@@ -1107,6 +1108,14 @@ const taskGroup=h=>h.group??PRESETS.find(p=>p.id===h.id)?.description??'';
 const stepper=(attributes,value,min,max,step)=>`<span class="number-stepper"><input type="number" ${attributes} min="${min}" ${max==null?'':'max="'+max+'"'} step="any" data-increment="${step}" value="${value}" required><span class="stepper-arrows"><button type="button" data-nudge="1" aria-label="Увеличить на ${step}">▴</button><button type="button" data-nudge="-1" aria-label="Уменьшить на ${step}">▾</button></span></span>`;
 const manaStepper=(attributes,value)=>stepper(attributes+' readonly',value,0,30,5);
 const manaChoice=value=>Math.round(limitReward(value)/5)*5;
+function setHabitEffort(h,value){
+ h.m=manaChoice(value);h.xp=h.stat?h.m:0;
+ if(h.id!=='steady-work')return;
+ for(const event of S.events){
+  if(event.habit!==h.id||event.done||event.workManaOverride||pastDay(event.date))continue;
+  event.m=h.m;event.xp=event.stat?h.m:0;
+ }
+}
 const usesLiters=h=>h.measure==='water'&&h.unit==='мл';
 const displayUnit=h=>usesLiters(h)?'л':h.unit;
 const displayAmount=(h,value)=>value==null?'':usesLiters(h)?value/1000:value;
@@ -1308,7 +1317,7 @@ function openHabitSettings(h){
  <h2 id="setupTitle">${esc(h.t)}</h2>
  <label>Группа дел<input name="taskGroup" list="taskGroupChoices" maxlength="40" value="${esc(taskGroup(h))}" placeholder="Без группы"></label>
  <datalist id="taskGroupChoices">${[...new Set([...S.habits,...PRESETS.filter(p=>p.description)].filter(p=>p.stat===h.stat).map(taskGroup).filter(Boolean))].map(name=>'<option value="'+esc(name)+'"></option>').join('')}</datalist>
- ${h.measure?`<div class="event-reward">${measurementReward(h)}</div>${h.measure==='read'?`<label id="habitFrequency">Раз в неделю<input name="frequency" type="number" min="1" max="7" value="${h.type==='week'?h.target:3}" required></label>`:h.target?`<label>Норма в день, ${esc(displayUnit(h))}${h.measure==='steps'?stepper('name="norm"',h.target,1,null,1000):`<input name="norm" type="number" min="${usesLiters(h)?0.001:1}" step="${usesLiters(h)?'any':1}" value="${displayAmount(h,h.target)}" required>`}</label>`:''}`:`${work?'<p class="note">Мана за смену · 5</p>':`<label>Мана за дело${manaStepper('name="cost"',manaChoice(h.m))}</label>`}
+ ${h.measure?`<div class="event-reward">${measurementReward(h)}</div>${h.measure==='read'?`<label id="habitFrequency">Раз в неделю<input name="frequency" type="number" min="1" max="7" value="${h.type==='week'?h.target:3}" required></label>`:h.target?`<label>Норма в день, ${esc(displayUnit(h))}${h.measure==='steps'?stepper('name="norm"',h.target,1,null,1000):`<input name="norm" type="number" min="${usesLiters(h)?0.001:1}" step="${usesLiters(h)?'any':1}" value="${displayAmount(h,h.target)}" required>`}</label>`:''}`:`<label>${work?'Мана за смену':'Мана за дело'}${manaStepper('name="cost"',manaChoice(h.m))}</label>
  ${work?`<label>График<select name="workMode">${[['manual','Свои даты'],['weekdays','Пятидневка'],['rotation','Два через два']].map(([id,label])=>`<option value="${id}" ${id===(schedule?.mode||'manual')?'selected':''}>${label}</option>`).join('')}</select></label>
  <label id="workAnchor">Первый рабочий день цикла<input name="anchor" type="date" value="${esc(schedule?.anchor||today())}" required></label>`:`<label>Повторы<select name="repeat">${[['free','По необходимости'],['day','Каждый день'],['week','Несколько раз в неделю'],...(frequency==='cycle'?[['cycle','Текущий цикл']]:[])].map(([id,label])=>`<option value="${id}" ${id===frequency?'selected':''}>${label}</option>`).join('')}</select></label>
  <label id="habitFrequency">Раз в неделю<input name="frequency" type="number" min="1" max="99" value="${frequency==='week'?h.target:3}" required></label>`}`}
@@ -1352,7 +1361,7 @@ function openHabitSettings(h){
   const weekly=repeat()==='week',allDay=fields.allDay.checked,start=allDay?'00:00':fields.start.value,end=allDay?'00:00':fields.end.value;
   if((work||weekly&&selected.size)&&!allDay&&toMin(end)<=toMin(start)){toast('Время окончания должно быть позже начала.');return}
   if(fields.cost){
-   h.m=manaChoice(fields.cost.value);h.xp=h.stat?h.m:0;
+   setHabitEffort(h,fields.cost.value);
    if(h.type!=='count')h.type=repeat();
    if(weekly){h.target=Number(fields.frequency.value);if(h.onceWeek&&h.target>1)delete h.onceWeek}
   }
@@ -1609,7 +1618,6 @@ function evToggle(id){
  const x=retainCalendarItem(item);if(!x)return false;
  if(x.done){
   x.done=false;
-  if(x.habit==='steady-work'){x.m=5;x.xp=x.stat?5:0}
   S.log=S.log.filter(v=>v.ev!==x.id);
   reopenIncompleteGoal(x.q);
   save();renderAll();return true;
@@ -1621,8 +1629,7 @@ function evToggle(id){
  return true;
 }
 function setEventEffort(value){
- $('eEffort').value=evDraft.habit==='steady-work'?5:manaChoice(value);
- $('eEffort').disabled=evDraft.habit==='steady-work';
+ $('eEffort').value=manaChoice(value);
  renderEventReward();
 }
 function renderEventReward(){
@@ -1791,12 +1798,12 @@ function openEv(id,preset){
  </div>
  ${!x?`<details class="event-repeat" id="eRepeat"${d.habit==='steady-work'?'':' hidden'}><summary>${gameIcon('reset')} Повторять каждую неделю</summary><label class="note editor-field">Последняя дата<span class="date-input"><input type="date" id="eRepeatEnd"><span class="date-symbol">${gameIcon('cal')}</span></span></label></details>`:''}
  <label class="note editor-field">Навык${skillPicker('id="eSt"'+(fixedReward?' disabled':''),d.stat)}</label>
- <label class="note editor-field">Мана за дело${manaStepper('id="eEffort"'+(fixedReward||d.habit==='steady-work'?' disabled':''),fixedReward?d.m:d.habit==='steady-work'?5:manaChoice(d.m))}</label>
+ <label class="note editor-field">Мана за дело${manaStepper('id="eEffort"'+(fixedReward?' disabled':''),fixedReward?d.m:manaChoice(d.m))}</label>
  <div class="event-reward" id="eReward" aria-live="polite">${gain(fixedReward?d.xp:statById(d.stat)?limitReward(d.m):0,limitReward(d.m))}</div>
  <label class="note">Заметка<textarea id="eN" rows="3" maxlength="200">${esc(d.note||'')}</textarea></label>
  <div class="row"><button class="btn" data-evs="1">Сохранить</button>${x?`${x.done||x.date<=today()?`<button class="btn mint" data-evd="1">${gameIcon(x.done?'reset':'check')} ${x.done?'Снять отметку':'Отметить'}</button>`:''}<button class="btn warn" data-evdel="1">Удалить</button>`:''}</div>`;
  $('evEd').hidden=false;setTimeout(()=>{if(!x)$('eT').focus()},50)}
-function readEv(){const d=evDraft;d.t=$('eT').value.trim();d.date=$('eD').value||today();d.start=$('eS').value||'10:00';d.end=$('eE').value||'11:00';if(toMin(d.end)<=toMin(d.start))d.end=fromMin(Math.min(HE*60,toMin(d.start)+60));if(!$('eSt').disabled){d.stat=$('eSt').value;d.m=d.habit==='steady-work'?5:manaChoice($('eEffort').value);d.xp=personalEdition()||statById(d.stat)?d.m:0;}d.note=$('eN').value.trim();d.pin=$('ePin').checked;d.allDay=$('eAll').checked;if(d.allDay){d.start='00:00';d.end='00:00'}return d}
+function readEv(){const d=evDraft;d.t=$('eT').value.trim();d.date=$('eD').value||today();d.start=$('eS').value||'10:00';d.end=$('eE').value||'11:00';if(toMin(d.end)<=toMin(d.start))d.end=fromMin(Math.min(HE*60,toMin(d.start)+60));if(!$('eSt').disabled){d.stat=$('eSt').value;d.m=manaChoice($('eEffort').value);d.xp=personalEdition()||statById(d.stat)?d.m:0;if(d.habit==='steady-work')d.workManaOverride=d.m!==(S.habits.find(h=>h.id===d.habit)?.m??5);}d.note=$('eN').value.trim();d.pin=$('ePin').checked;d.allDay=$('eAll').checked;if(d.allDay){d.start='00:00';d.end='00:00'}return d}
 $('evEd').addEventListener('change',e=>{if(e.target.id==='eEffort'||e.target.id==='eSt')renderEventReward();if(e.target.id==='eAll'){$('evCard').querySelectorAll('[data-tm]').forEach(l=>l.hidden=e.target.checked);if(!e.target.checked&&toMin($('eE').value)<=toMin($('eS').value)){$('eS').value='10:00';$('eE').value='11:00'}}});
 $('evEd').addEventListener('click',e=>{
  if(Date.now()-evT<450)return; // «эхо» тапа, который открыл окно
@@ -2059,7 +2066,7 @@ function renderSet(){
   const gs=[];S.habits.forEach((h,i)=>{const g=habitGroup(h);let o=gs.find(x=>x.g===g);if(!o)gs.push(o={g,l:[]});o.l.push(i)});
   b=gs.map(o=>`<div class="sg">${esc(o.g)}</div>`+o.l.map(i=>{const h=S.habits[i],k='h:'+i;return row(k,habitSymbols.get(h.id)||h.icon||h.e,h.t,hSub(h))+(setItem===k?`<div class="ied">
    <div class="rw2"><label>Значок<input type="text" data-p="habits.${i}.e" value="${esc(h.e)}" maxlength="4"></label><label>Название<input type="text" data-p="habits.${i}.t" value="${esc(h.t)}" maxlength="40"></label></div>
-   <div class="g2">${h.measure?'':`<label class="setting-effort">Мана за выполнение${manaStepper('data-effort="'+i+'"'+(h.id==='steady-work'?' disabled':''),manaChoice(h.m))}</label>`}
+   <div class="g2">${h.measure?'':`<label class="setting-effort">Мана за выполнение${manaStepper('data-effort="'+i+'"',manaChoice(h.m))}</label>`}
    <label>Навык${skillPicker('data-p="habits.'+i+'.stat" data-re="1"',h.stat)}</label><label>Группа дел<input data-p="habits.${i}.group" value="${esc(taskGroup(h))}" maxlength="40" placeholder="Без группы"></label>${isScale(statById(h.stat))?`<label>Здоровье ± (за раз)<input type="number" data-p="habits.${i}.dh" min="-1" max="1" step="0.1" value="${h.dh||0}"></label>`:''}
    ${h.measure||h.calendar?'':`<label>Как отмечать<select data-p="habits.${i}.type" data-re="1">${opt(Object.entries(TYPES),h.type)}</select></label>`}
    ${h.type==='count'&&(!h.measure||h.measure==='water')?`<label>Считать в<select data-op="unit" data-i="${i}">${opt([['стакан','стаканах'],['мл',h.measure==='water'?'литрах':'миллилитрах'],['раз','разах']],['стакан','мл','раз'].includes(h.unit)?h.unit:'раз')}</select></label><label>За одно нажатие<input type="number" data-p="habits.${i}.step" min="1" max="5000" value="${h.step||1}"></label>`:''}
@@ -2095,7 +2102,7 @@ function renderSet(){
 }
 function setPath(p,v){const ks=p.split('.');let o=S;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=v}
 $('setBox').addEventListener('change',e=>{const t=e.target;
- if(Object.hasOwn(t.dataset,'effort')){const h=S.habits[+t.dataset.effort];h.m=h.xp=manaChoice(t.value);t.value=h.m;save();renderAll();return}
+ if(Object.hasOwn(t.dataset,'effort')){const h=S.habits[+t.dataset.effort];setHabitEffort(h,t.value);t.value=h.m;save();renderAll();return}
  if(t.dataset.op==='unit'){const h=S.habits[+t.dataset.i],u=t.value;h.unit=u;if(u==='мл'){h.step=250;h.target=2000}else{h.step=1;h.target=u==='стакан'?8:Math.min(h.target||5,50)}save();renderAll(true);renderSet();return}
  if(!t.dataset.p)return;let v=t.type==='checkbox'?(t.checked?1:0):t.type==='number'?(String(t.step).includes('.')?Math.round((+t.value||0)*100)/100:Math.round(+t.value||0)):t.value.trim();if(/^habits[.][0-9]+[.](xp|m)$/.test(t.dataset.p)){v=limitReward(v);t.value=v}
  if(t.dataset.liters)v=storedAmount(S.habits[+t.dataset.p.split('.')[1]],t.value);
@@ -2472,6 +2479,7 @@ function renderAll(skipSet){applyMods();applyGender();renderMe();renderDay();ren
  $('chroniclesIcon').innerHTML=gameIcon('int');
  $('achLabel').innerHTML=gameIcon('badge')+' Ачивки';
  $('storyIcon').innerHTML=gameIcon('int');
+ $('storyCoverMark').innerHTML=gameIcon('observatory');
  $('gear').innerHTML=gameIcon('gear');
  $('sReset').innerHTML=gameIcon('trash')+' Начать заново';
  $('goalEditorTitle').innerHTML=gameIcon('target')+' Новая цель';

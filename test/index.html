@@ -921,7 +921,7 @@ function drawPic(){
  const familiar=$('portraitFamiliar');
  familiar.hidden=!hero||!personalEdition();
  $('legacyWardrobe').hidden=!!hero||!personalEdition();
- const theme=CM&&!personalEdition()?'observatory':heroThemes.get(S.profile.hero);
+ const theme=heroThemes.get(S.profile.hero);
  if(theme)document.body.dataset.theme=theme;else delete document.body.dataset.theme;
  const navHero=document.querySelector('#tabs [data-go="me"] span');
  if(navHero.dataset.symbol!==(theme||'me')){navHero.dataset.symbol=theme||'me';navHero.innerHTML=gameIcon(theme||'me')}
@@ -2364,7 +2364,7 @@ function cmShow(){const st=CM.steps[CM.i];if(st.if&&!st.if()){cmNext();return}
  CM.bubbleMotion?.cancel();CM.haloMotion?.cancel();
  if(!reduced){
   CM.bubbleMotion=B.animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:280,delay:needsScroll?65:0,fill:'backwards',easing:'cubic-bezier(.22,1,.36,1)'});
-  CM.haloMotion=H.animate(st.moment?[{opacity:.5,borderColor:'#9a754b'},{opacity:1,borderColor:'#ffefb7'},{opacity:1,borderColor:'#9a754b'}]:[{opacity:.48},{opacity:1}],{duration:st.moment?760:280,easing:'ease-out'});
+  CM.haloMotion=H.animate(st.moment?[{opacity:.5,outlineOffset:'0px'},{opacity:1,outlineOffset:'5px'},{opacity:1,outlineOffset:'0px'}]:[{opacity:.48},{opacity:1}],{duration:st.moment?760:280,easing:'ease-out'});
  }
  CM.momentMotion?.cancel();
  if(st.moment&&!reduced)CM.momentMotion=moment.animate([{opacity:0,transform:'translateY(9px) scale(.84)'},{opacity:1,transform:'translateY(-3px) scale(1.06)',offset:.64},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:660,delay:needsScroll?190:100,fill:'backwards',easing:'ease-out'});

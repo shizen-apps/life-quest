@@ -44,6 +44,13 @@ nav .active{background:#fffdfb;box-shadow:0 2px 6px #56373114;color:var(--ink)}
  box-shadow:0 4px 18px #61423509,0 1px 3px #61423509;
 }
 .row{width:100%;text-align:left;font-weight:400;border-radius:0;min-height:55px;padding:14px 17px;gap:13px}
+.task{display:flex;align-items:stretch;background:#fffdfb}
+.task+.task{border-top:1px solid var(--edge)}
+.task .row{flex:1;min-width:0;padding-right:4px}
+.remove{width:48px;border-radius:0;color:var(--muted);font-size:23px;font-weight:400;background:transparent}
+.reset{color:#994c48;font-size:14px}
+header{flex-wrap:wrap}
+header .reset{margin-left:auto}
 .row+.row{border-top:1px solid var(--edge)}
 .row span{flex:1}
 i{width:24px;height:24px;border:1.6px solid #bcb2b5;border-radius:50%;display:grid;place-items:center;font:bold 15px sans-serif}
@@ -201,6 +208,24 @@ function picker(){
  }
  return content+`<footer>${primary('Добавить · '+shift.chosen.filter(id=>Object.hasOwn(groups,id.split(':')[0])).length,'add()')}</footer>`
 }
+function removeTask(id){
+ delete shift.tasks[id]
+ save()
+}
+function resetShift(){
+ modal.innerHTML=`<strong>Очистить всё?</strong>
+ <p>Остатки и дела текущей смены будут удалены. История смен сохранится.</p>
+ <button class="primary" onclick="clearShift()">Очистить и вернуться в начало</button>
+ <button class="link" onclick="modal.close()">Отмена</button>`
+ modal.showModal()
+}
+function clearShift(){
+ modal.close()
+ historyList.shift()
+ shift=historyList[0]
+ if(shift)shift.cleared=true
+ go(0)
+}
 function toggle(id){
  shift.tasks[id]=!shift.tasks[id]
  save()
@@ -219,7 +244,11 @@ function today(){
  let content='<small>Выполнено '+tasks.filter(Boolean).length+' из '+tasks.length+'</small>'
  if(shift.checked&&!Object.keys(stocks).some(n=>shift.amount[n]<stocks[n]))content+='<p>Заготовок достаточно</p>'
  for(const [group,ids] of Object.entries(grouped(shift))){
-  content+=heading(group)+card(ids.map(id=>row(id.split(':')[1],"toggle('"+id+"')",shift.tasks[id],shift.tasks[id])).join(''))
+  content+=heading(group)+card(ids.map(id=>{
+   const name=id.split(':')[1]
+   const task=row(name,"toggle('"+id+"')",shift.tasks[id],shift.tasks[id])
+   return `<div class="task">${task}<button class="remove" aria-label="Убрать: ${name}" onclick="removeTask('${id}')">×</button></div>`
+  }).join(''))
  }
  return content+(shift.role==='Бар'?primary('Принести','go(0)')+primary('Пополнить и сварить','go(1)'):primary('Добавить дела','go(1)'))+'<button class="link" onclick="finish()">Закончить смену</button>'
 }
@@ -262,16 +291,17 @@ function render(){
  }
  const archive=historyList.some(s=>s.end)?'<button class="link" onclick="shift.previous=page;go(3)">История</button>':''
  if(!shift||shift.end){
-  main.innerHTML=(shift?summary(shift)+'<button class="link" onclick="reopen()">Отменить конец смены</button>':'')+'<h1>Начало смены</h1>'+timeForm()+archive
+  main.innerHTML=(shift&&!shift.cleared?summary(shift)+'<button class="link" onclick="reopen()">Отменить конец смены</button>':'')+'<h1>Начало смены</h1>'+timeForm()+archive
   return
  }
+ const reset='<button class="link reset" onclick="resetShift()">Очистить всё</button>'
  if(!shift.role){
-  main.innerHTML='<small>'+stamp(shift.start)+'</small><h1>Где работаешь?</h1><div class="pair"><button onclick="choose(\'Кухня\')">Кухня</button><button onclick="choose(\'Бар\')">Бар</button></div>'
+  main.innerHTML='<header>'+stamp(shift.start)+reset+'</header><h1>Где работаешь?</h1><div class="pair"><button onclick="choose(\'Кухня\')">Кухня</button><button onclick="choose(\'Бар\')">Бар</button></div>'
   return
  }
  const tabs=shift.role==='Бар'?['Принести','Пополнить','Сегодня']:['Заготовки','Дела','Сегодня']
  const nav=tabs.map((label,i)=>'<button class="'+(page===i?'active':'')+'" onclick="go('+i+')">'+label+'</button>').join('')
- main.innerHTML='<header>'+stamp(shift.start)+archive+'</header><h1>'+shift.role+'</h1><nav>'+nav+'</nav>'+[shift.role==='Бар'?picker:inventory,picker,today][page]()
+ main.innerHTML='<header>'+stamp(shift.start)+reset+archive+'</header><h1>'+shift.role+'</h1><nav>'+nav+'</nav>'+[shift.role==='Бар'?picker:inventory,picker,today][page]()
 }
 render()
 </script>

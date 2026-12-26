@@ -5,39 +5,71 @@
 <title>Моя смена</title>
 <style>
 *{box-sizing:border-box}
-body{margin:auto;max-width:650px;padding:24px 16px 110px;background:#f2f2f7;color:#18181b;font:17px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-button,input,textarea{font:inherit;color:inherit;border:none;border-radius:14px;background:white;padding:14px;min-width:0}
-button{cursor:pointer;touch-action:manipulation;transition:transform .16s,background .16s;-webkit-tap-highlight-color:transparent;font-weight:600}
-button:active{transform:scale(.97);background:#dae5ff}
-h1{font-size:32px;letter-spacing:-1px;margin:14px 0 20px}
-h2{font-size:15px;color:#65656e;margin:24px 10px 9px}
+:root{
+ --paper:#faf6f1;
+ --ink:#403b43;
+ --muted:#756d76;
+ --accent:#795978;
+ --tint:#efe4ef;
+ --edge:#eee7e4;
+}
+:root[data-role="Кухня"]{--accent:#904f46;--tint:#f8dfd4}
+:root[data-role="Бар"]{--accent:#32685e;--tint:#daeee6}
+body{
+ margin:auto;max-width:650px;padding:30px 18px 110px;
+ background:radial-gradient(ellipse at top right,var(--tint),transparent 460px),var(--paper);
+ min-height:100dvh;color:var(--ink);
+ font:17px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+button,input,textarea{font:inherit;color:inherit;border:none;border-radius:18px;background:#fffdfb;padding:15px;min-width:0}
+button{
+ cursor:pointer;touch-action:manipulation;transition:transform .18s ease,filter .18s,background .18s;
+ -webkit-tap-highlight-color:transparent;font-weight:600;
+}
+button:active{transform:scale(.97);filter:brightness(.95)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1{font-size:32px;letter-spacing:-1px;margin:12px 0 22px}
+h2{font-size:16px;color:var(--accent);margin:24px 12px 9px}
 header,nav,.pair,.row{display:flex;align-items:center;gap:8px}
-header{justify-content:space-between;color:#63636d;font-size:14px}
-header button,.link{color:#0065d9;background:transparent;padding:10px}
-nav{background:#e4e4eb;border-radius:14px;padding:4px;position:sticky;top:6px;z-index:2;gap:0}
-nav button{flex:1;background:transparent;padding:10px 2px;font-size:14px;border-radius:11px}
-nav .active{background:white;box-shadow:0 1px 4px #0002}
-.card{background:white;border-radius:18px;overflow:hidden;margin:12px 0}
-.row{width:100%;text-align:left;font-weight:400;border-radius:0;min-height:51px;padding:12px 16px;gap:12px}
-.row+.row{border-top:1px solid #eeeef2}
+header{justify-content:space-between;color:var(--muted);font-size:14px}
+header button,.link{color:var(--accent);background:transparent;padding:12px}
+nav{
+ background:var(--tint);border-radius:19px;padding:5px;position:sticky;top:6px;z-index:2;
+ gap:0;margin-bottom:18px;
+}
+nav button{flex:1;background:transparent;padding:12px 2px;font-size:14px;border-radius:15px;color:var(--accent)}
+nav .active{background:#fffdfb;box-shadow:0 2px 6px #56373114;color:var(--ink)}
+.card{
+ background:#fffdfb;border-radius:23px;overflow:hidden;margin:12px 0;
+ box-shadow:0 4px 18px #61423509,0 1px 3px #61423509;
+}
+.row{width:100%;text-align:left;font-weight:400;border-radius:0;min-height:55px;padding:14px 17px;gap:13px}
+.row+.row{border-top:1px solid var(--edge)}
 .row span{flex:1}
-i{width:23px;height:23px;border:1.6px solid #aeaeb7;border-radius:50%;display:grid;place-items:center;font: bold 15px sans-serif}
-.checked i{background:#0071ea;color:white;border:none}
-.done span{text-decoration:line-through;color:#777}
-small{color:#71717e;font-size:14px}
-b{font-weight:500;color:#0065d9}
-.low{color:#ba4803}
-.primary{background:#0071ea;color:white;width:100%;margin-top:12px}
-.primary:active{background:#005ac3}
-footer{position:fixed;bottom:0;left:0;right:0;padding:0 16px calc(14px + env(safe-area-inset-bottom));background:#f2f2f7ee;backdrop-filter:blur(16px)}
-footer button{display:block;max-width:618px;margin:auto}
-.pair>*{flex:1;width:50%}
-label{display:block;font-size:15px;color:#666;margin:16px 0}
-label input{display:block;width:100%;margin-top:6px}
+i{width:24px;height:24px;border:1.6px solid #bcb2b5;border-radius:50%;display:grid;place-items:center;font:bold 15px sans-serif}
+.checked{background:var(--tint)}
+.checked i{background:var(--accent);color:white;border:none}
+.done{background:#f2f6ef}
+.done i{background:#57806b}
+.done span{text-decoration:line-through;color:#667467}
+small{color:var(--muted);font-size:14px}
+b{font-weight:600;color:var(--accent);font-size:15px;padding:7px 11px;background:#f1eee9;border-radius:22px}
+.low{color:#963c34;background:#ffd9d3}
+.primary{background:var(--accent);color:white;width:100%;margin-top:12px;box-shadow:0 5px 13px #5c37351a}
+footer{
+ position:fixed;bottom:0;left:0;right:0;padding:8px 18px calc(16px + env(safe-area-inset-bottom));
+ background:#faf6f1df;backdrop-filter:blur(16px);
+}
+footer button{display:block;max-width:614px;margin:auto}
+.pair>*{flex:1;width:50%;min-height:90px;font-size:19px}
+.pair button:first-child{background:#f8dfd4;color:#904f46}
+.pair button:last-child{background:#daeee6;color:#32685e}
+label{display:block;font-size:15px;color:var(--muted);margin:18px 0}
+label input{display:block;width:100%;margin-top:7px;font-size:17px;min-height:54px}
 textarea{width:100%;resize:vertical;line-height:1.6}
-dialog{border:none;border-radius:22px;width:min(92%,400px);padding:22px}
-dialog::backdrop{background:#0005}
-dialog input{background:#f2f2f7}
+dialog{border:none;border-radius:26px;width:min(92%,400px);padding:24px;background:#fffdfb;color:var(--ink)}
+dialog::backdrop{background:#44343f44;backdrop-filter:blur(4px)}
+dialog input{background:var(--paper)}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 <main></main>
@@ -223,6 +255,7 @@ function reopen(){
  go(2)
 }
 function render(){
+ document.documentElement.dataset.role=shift?.role||''
  if(page===3){
   main.innerHTML='<button class="link" onclick="go(shift.end?0:shift.previous)">‹ Назад</button><h1>История смен</h1>'+historyList.filter(s=>s.end).map(s=>card('<div style="padding:16px">'+summary(s)+'</div>')).join('')
   return

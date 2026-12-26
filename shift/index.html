@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Моя смена</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:650px;padding:24px 16px 110px;background:#f2f2f7;color:#18181b;font:17px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,textarea{font:inherit;color:inherit;border:none;border-radius:14px;background:white;padding:14px;min-width:0}
+button{cursor:pointer;touch-action:manipulation;transition:transform .16s,background .16s;-webkit-tap-highlight-color:transparent;font-weight:600}
+button:active{transform:scale(.97);background:#dae5ff}
+h1{font-size:32px;letter-spacing:-1px;margin:14px 0 20px}
+h2{font-size:15px;color:#65656e;margin:24px 10px 9px}
+header,nav,.pair,.row{display:flex;align-items:center;gap:8px}
+header{justify-content:space-between;color:#63636d;font-size:14px}
+header button,.link{color:#0065d9;background:transparent;padding:10px}
+nav{background:#e4e4eb;border-radius:14px;padding:4px;position:sticky;top:6px;z-index:2;gap:0}
+nav button{flex:1;background:transparent;padding:10px 2px;font-size:14px;border-radius:11px}
+nav .active{background:white;box-shadow:0 1px 4px #0002}
+.card{background:white;border-radius:18px;overflow:hidden;margin:12px 0}
+.row{width:100%;text-align:left;font-weight:400;border-radius:0;min-height:51px;padding:12px 16px;gap:12px}
+.row+.row{border-top:1px solid #eeeef2}
+.row span{flex:1}
+i{width:23px;height:23px;border:1.6px solid #aeaeb7;border-radius:50%;display:grid;place-items:center;font: bold 15px sans-serif}
+.checked i{background:#0071ea;color:white;border:none}
+.done span{text-decoration:line-through;color:#777}
+small{color:#71717e;font-size:14px}
+b{font-weight:500;color:#0065d9}
+.low{color:#ba4803}
+.primary{background:#0071ea;color:white;width:100%;margin-top:12px}
+.primary:active{background:#005ac3}
+footer{position:fixed;bottom:0;left:0;right:0;padding:0 16px calc(14px + env(safe-area-inset-bottom));background:#f2f2f7ee;backdrop-filter:blur(16px)}
+footer button{display:block;max-width:618px;margin:auto}
+.pair>*{flex:1;width:50%}
+label{display:block;font-size:15px;color:#666;margin:16px 0}
+label input{display:block;width:100%;margin-top:6px}
+textarea{width:100%;resize:vertical;line-height:1.6}
+dialog{border:none;border-radius:22px;width:min(92%,400px);padding:22px}
+dialog::backdrop{background:#0005}
+dialog input{background:#f2f2f7}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+<main></main>
+<dialog></dialog>
+<script>
+const stocks={'вишня':700,'облепиха':1000,'смородина':700,'юдзу':700,'имбирь':200,'малина':1000,'саган':1000,'масала':1000,'лаванда':400}
+const kitchen={
+ сварить:'яйца',
+ нарезать:'ростбиф, курица, огурцы, салями, томаты, дор блю, лук, пергамент, запеканка, пирог',
+ пополнить:'песто, майонез, чеддер, моцарелла, шоко, руккола, салат, пикули, луковый мармелад, мортаделла, халапеньо, ананасы, овощи, паприка, вилки, ложки, конвертики',
+ заказать:'хумус, тунец',
+ разлить:'суп',разложить:'поставку',помыть:'посуду, холодильники'
+}
+const bar={
+ принести:[
+ 'безлактозное молоко, кокосовое, фундучное, миндальное, банановое, овсяное, сливки, молоко',
+ 'сок апельсин, вишня сок, персик сок, яблоко сок, боганка сильно.газ. 1л, кола, спрайт, тоник, бонаква без.газа 0,5, бонаква ср. газ 0,5, кола/кола зеро/фанта/спрайт 0,33',
+ 'маршмеллоу, какао, тыквенное пюре, тыквенные семечки, сиропы, матча, халва, лимонный сок, сгущёнка, арахисовая паста, пина колада, зерно, корица, мёд, сахзам',
+ 'фильтр пакеты для чая, стаканы большие, стаканы маленькие, стаканы для холодных, крышки большие, крышки маленькие, крышки для холодных, тряпки, палочки, зубочистки, манжетки, салфетки, мусорные пакеты, держатели для стаканчиков 2 места, держатели для стаканчиков 4 места, сахар в стиках, трубочки, чековая лента, конвертики для выручки',
+ 'бумажный скотч, маркеры, скобы для степлера'],
+ пополнить:'карамель, арахисовая паста, мёд, какао, матча, семки, халва, маршмеллоу',
+ сварить:'сахарный сироп, ванильный сироп'
+}
+const main=document.querySelector('main'), modal=document.querySelector('dialog')
+const key='my-shift-v1'
+let historyList=JSON.parse(localStorage.getItem(key)||'[]')
+let shift=historyList[0], page=shift?.page||0
+const now=()=>{
+ const date=new Date()
+ return new Date(date-date.getTimezoneOffset()*60000).toISOString().slice(0,16)
+}
+const title=s=>s[0].toUpperCase()+s.slice(1)
+const stamp=s=>s.slice(0,10).split('-').reverse().join('.')+' · '+s.slice(11)
+const primary=(label,action)=>'<button class="primary" onclick="'+action+'">'+label+'</button>'
+const card=content=>'<div class="card">'+content+'</div>'
+const heading=s=>'<h2>'+title(s)+'</h2>'
+function save(){
+ if(shift) shift.page=page
+ try{localStorage.setItem(key,JSON.stringify(historyList))}
+ catch{alert('Браузер не сохранил изменения. Проверь доступ к хранилищу.')}
+ render()
+}
+function go(index){
+ page=index
+ save()
+ scrollTo(0,0)
+}
+function timeForm(end=false){
+ const value=end&&now()<shift.start?shift.start:now()
+ return `<form onsubmit="event.preventDefault();recordTime(this,${end})">
+ <label>Дата<input name="day" type="date" required value="${value.slice(0,10)}"></label>
+ <label>Время<input name="clock" type="time" required value="${value.slice(11)}"></label>
+ <button class="primary">${end?'Закончить смену':'Начать смену'}</button></form>`
+}
+function recordTime(form,end){
+ const value=form.day.value+'T'+form.clock.value
+ if(end){
+  if(value<shift.start)return alert('Укажи время после начала смены')
+  shift.end=value
+  modal.close()
+ }else{
+  shift={start:value,amount:{},tasks:{},chosen:[]}
+  historyList.unshift(shift)
+ }
+ go(0)
+}
+function choose(role){
+ shift.role=role
+ go(0)
+}
+function row(name,action,checked,done=false){
+ return `<button class="row ${checked?'checked':''} ${done?'done':''}" aria-pressed="${checked}" onclick="${action}"><i>${checked?'✓':''}</i><span>${title(name)}</span></button>`
+}
+function amount(name){
+ const unit=name==='имбирь'?'г':'мл'
+ modal.innerHTML=`<form onsubmit="event.preventDefault();setAmount(this,'${name}')">
+ <strong>${title(name)}</strong>
+ <label>Остаток, ${unit}<input name="quantity" type="number" inputmode="numeric" min="0" required value="${shift.amount[name]??''}"></label>
+ <button class="primary">Сохранить</button></form><button class="link" onclick="modal.close()">Отмена</button>`
+ modal.showModal()
+ modal.querySelector('input').select()
+}
+function setAmount(form,name){
+ shift.amount[name]=form.quantity.valueAsNumber
+ modal.close()
+ save()
+}
+function check(){
+ const missing=Object.keys(stocks).filter(n=>shift.amount[n]===undefined)
+ if(missing.length)return alert('Укажи остатки: '+missing.join(', '))
+ for(const [name,min] of Object.entries(stocks)){
+  const id='сварить:'+name
+  if(shift.amount[name]<min) shift.tasks[id]??=false
+  else if(shift.tasks[id]===false) delete shift.tasks[id]
+ }
+ shift.checked=true
+ go(2)
+}
+function inventory(){
+ const rows=Object.entries(stocks).map(([name,min])=>{
+  const unit=name==='имбирь'?'г':'мл', value=shift.amount[name]
+  return `<button class="row" onclick="amount('${name}')"><span>${title(name)}<br><small>Минимум ${min} ${unit}</small></span><b class="${value<min?'low':''}">${value==null?'Ввести':value+' '+unit}</b></button>`
+ }).join('')
+ return card(rows)+`<footer>${primary('Проверить · '+Object.keys(shift.amount).length+' из 9','check()')}</footer>`
+}
+function select(id){
+ const list=shift.chosen
+ if(list.includes(id))list.splice(list.indexOf(id),1)
+ else list.push(id)
+ save()
+}
+function add(){
+ const selected=shift.chosen.filter(id=>shift.role==='Кухня'||id.startsWith('принести:')===(page===0))
+ for(const id of selected)shift.tasks[id]=false
+ shift.chosen=shift.chosen.filter(id=>!selected.includes(id))
+ go(2)
+}
+function picker(){
+ const groups=shift.role==='Бар'?page===0?{принести:bar.принести}:{пополнить:bar.пополнить,сварить:bar.сварить}:kitchen
+ let content=''
+ for(const [group,sections] of Object.entries(groups)){
+  content+=heading(group)
+  for(const section of [sections].flat()){
+   content+=card(section.split(', ').map(name=>{
+    const id=group+':'+name
+    return row(name,"select('"+id+"')",shift.chosen.includes(id))
+   }).join(''))
+  }
+ }
+ return content+`<footer>${primary('Добавить · '+shift.chosen.filter(id=>Object.hasOwn(groups,id.split(':')[0])).length,'add()')}</footer>`
+}
+function toggle(id){
+ shift.tasks[id]=!shift.tasks[id]
+ save()
+}
+function grouped(s){
+ const result={}
+ const order=Object.keys(s.role==='Бар'?bar:kitchen)
+ for(const group of order){
+  const ids=Object.keys(s.tasks).filter(id=>id.startsWith(group+':'))
+  if(ids.length)result[group]=ids
+ }
+ return result
+}
+function today(){
+ const tasks=Object.values(shift.tasks)
+ let content='<small>Выполнено '+tasks.filter(Boolean).length+' из '+tasks.length+'</small>'
+ if(shift.checked&&!Object.keys(stocks).some(n=>shift.amount[n]<stocks[n]))content+='<p>Заготовок достаточно</p>'
+ for(const [group,ids] of Object.entries(grouped(shift))){
+  content+=heading(group)+card(ids.map(id=>row(id.split(':')[1],"toggle('"+id+"')",shift.tasks[id],shift.tasks[id])).join(''))
+ }
+ return content+(shift.role==='Бар'?primary('Принести','go(0)')+primary('Пополнить и сварить','go(1)'):primary('Добавить дела','go(1)'))+'<button class="link" onclick="finish()">Закончить смену</button>'
+}
+function finish(){
+ modal.innerHTML='<strong>Конец смены</strong>'+timeForm(true)+'<button class="link" onclick="modal.close()">Отмена</button>'
+ modal.showModal()
+}
+function summary(s){
+ const minutes=(new Date(s.end+'Z')-new Date(s.start+'Z'))/60000
+ const lines=[]
+ for(const [group,ids] of Object.entries(grouped(s))){
+  const remaining=ids.filter(id=>!s.tasks[id]).map(id=>id.split(':')[1])
+  if(remaining.length) lines.push(group+': '+remaining.join(', '))
+ }
+ const count=Object.values(s.tasks)
+ return `<small>${s.role} · ${stamp(s.start)} — ${stamp(s.end)}</small>
+ <h1>${Math.floor(minutes/60)} ч ${minutes%60} мин</h1>
+ Выполнено ${count.filter(Boolean).length} из ${count.length}
+ <h2>Передача смены</h2>
+ ${lines.length?'<textarea readonly rows="'+(lines.length+3)+'">'+lines.join('\n')+'</textarea>'+primary('Скопировать','copyText(this)'):'Все дела выполнены'}`
+}
+async function copyText(button){
+ const field=button.previousElementSibling
+ try{await navigator.clipboard.writeText(field.value)}
+ catch{
+  field.select()
+  if(!document.execCommand('copy'))return alert('Выдели текст и нажми «Копировать»')
+ }
+ button.textContent='Скопировано'
+}
+function reopen(){
+ delete shift.end
+ go(2)
+}
+function render(){
+ if(page===3){
+  main.innerHTML='<button class="link" onclick="go(shift.end?0:shift.previous)">‹ Назад</button><h1>История смен</h1>'+historyList.filter(s=>s.end).map(s=>card('<div style="padding:16px">'+summary(s)+'</div>')).join('')
+  return
+ }
+ const archive=historyList.some(s=>s.end)?'<button class="link" onclick="shift.previous=page;go(3)">История</button>':''
+ if(!shift||shift.end){
+  main.innerHTML=(shift?summary(shift)+'<button class="link" onclick="reopen()">Отменить конец смены</button>':'')+'<h1>Начало смены</h1>'+timeForm()+archive
+  return
+ }
+ if(!shift.role){
+  main.innerHTML='<small>'+stamp(shift.start)+'</small><h1>Где работаешь?</h1><div class="pair"><button onclick="choose(\'Кухня\')">Кухня</button><button onclick="choose(\'Бар\')">Бар</button></div>'
+  return
+ }
+ const tabs=shift.role==='Бар'?['Принести','Пополнить','Сегодня']:['Заготовки','Дела','Сегодня']
+ const nav=tabs.map((label,i)=>'<button class="'+(page===i?'active':'')+'" onclick="go('+i+')">'+label+'</button>').join('')
+ main.innerHTML='<header>'+stamp(shift.start)+archive+'</header><h1>'+shift.role+'</h1><nav>'+nav+'</nav>'+[shift.role==='Бар'?picker:inventory,picker,today][page]()
+}
+render()
+</script>
+</html>

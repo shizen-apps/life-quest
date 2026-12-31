@@ -62,3 +62,4 @@ body{background:linear-gradient(145deg,#fcf2df,#f0e6df 36%,#e4e9df 80%,#f4e5d8)}
 .deck button{border:1px solid #d5bfa1;border-radius:54% 54% 10px 10px / 32px 32px 10px 10px}
 .portrait img{object-position:center 42%}
 .memory,.goalCard{border-top:4px solid #d8ada1}
+@media(max-width:780px){main.cover .illustration{height:auto}main.cover .art{position:static;display:block;width:100%;height:auto}}

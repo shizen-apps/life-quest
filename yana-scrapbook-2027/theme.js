@@ -52,9 +52,10 @@ export function collage(i,cover=false){
  return c.toDataURL('image/jpeg',.94)
 }
 export const cards=pairs.map((_,i)=>collage(i))
-export const front=collage(8,true)
+export const front='./cover.png'
 export const artwork=s=>cards[spheres.indexOf(s)]||front
 export const artTag=s=>'<img src="'+artwork(s)+'" alt="">'
 export const sticker=id=>cuts[id].toDataURL()
+
 
 

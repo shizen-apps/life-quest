@@ -252,20 +252,10 @@ export async function documentPDF(compact=false,all=false){
  }else{
   pdf.setFillColor('#fffcf7').rect(0,0,210,297,'F')
   if(mystical)pdf.setFillColor('#522b35').rect(0,0,210,297,'F')
-  const cover=front
+  const cover=await bytes('./cover.png')
   const image=pdf.getImageProperties(cover)
-  const w=164,h=Math.min(175,w*image.height/image.width)
-  pdf.addImage(cover,'JPEG',105-h*image.width/image.height/2,24,h*image.width/image.height,h)
-  y=204
-  pdf.setDrawColor('#b49a70').setLineWidth(.35).rect(15,15,180,255)
-  sprig(20,263,1,-1);sprig(190,263,-1,-1)
-
-  pdf.setFont(book).setFontSize(43).setTextColor(mystical?'#eee1cb':ink)
-  pdf.text(title,105,y+12,{align:'center'})
-  pdf.setFont(body).setFontSize(11).setTextColor(mystical?'#e3c78b':gold)
-  
-  pdf.setFont(book).setFontSize(23)
-  pdf.text('2026 — 2027',105,y+32,{align:'center'})
+  const w=201,h=w*image.height/image.width
+  pdf.addImage(cover,'PNG',(210-w)/2,(297-h)/2,w,h,'gift','FAST')
   const toc=[]
   async function start(name,force=false){
    if(toc.length&&y<207&&(force||y>126)){
@@ -282,9 +272,6 @@ export async function documentPDF(compact=false,all=false){
    heading(name)
    chapter=pdf.getTextWidth(name)>155?chapters[1][0]:name
   }
-  page()
-  await letterPage(letter,book,body,ink)
-  pdf.addImage(sticker(2),'PNG',78,242,50,38,'envelope','FAST')
   const hasPast=all||spheres.some(s=>section(s,'past'))
   const hasFuture=all||spheres.some(s=>section(s,'dream'))
   const hasMemories=[0,1,2,3,4].some(memory)||reflections.some((_,i)=>photos('summary.'+i).length||(i<2?filled('summary.'+i).length:present('summary.'+i)))
@@ -333,7 +320,7 @@ export async function documentPDF(compact=false,all=false){
   pdf.setFont(book).setFontSize(33).setTextColor(ink).text(title,105,187,{align:'center'})
   ornament(201)
   pdf.setFont(book).setFontSize(24).text('2026 — 2027',105,221,{align:'center'})
-  pdf.setFont(book).setFontSize(20).text(letter.at(-1),105,248,{align:'center'})
+  pdf.setFont(book).setFontSize(20).text(letter[5],105,248,{align:'center'})
   if(contentsPage){
   pdf.setPage(contentsPage)
   await plate(spheres[mystical?3:2],0,0,210,99,'bottom')

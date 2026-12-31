@@ -6,7 +6,7 @@ import {open,save,replace} from './storage.js'
 import {backup,restore} from './backup.js'
 import {url,cleanup,optimize} from './media.js'
 import {drawMap,exportMap} from './map.js'
-import {documentPDF} from './pdf.js'
+import {documentPDF} from './pdf.js?v=31'
 
 const $=q=>document.querySelector(q)
 const main=$('main'),panel=$('#panel'),viewer=$('#viewer'),upload=$('#upload'),input=$('#restore')
@@ -34,10 +34,9 @@ function go(index){
  scrollTo(0,0)
 }
 function cover(){
- return `<div class="illustration"><img class="art" src="${front}" alt="Нэро, Нью-Йорк, персики и любимые мелочи"></div>
- <div class="letter"><div class="kicker">2026 — 2027</div><h1>${title}</h1>
- <h2>${letter[0]}</h2>${letter.slice(1,-1).map(t=>'<p>'+t+'</p>').join('')}
- <p class="signed">${letter.at(-1)}</p>${btn('Начать','go:1','primary')}</div>`
+ return `<img class="gift" src="./cover.png" alt="">
+ <div class="transcript"><h1>${title}</h1>${letter.slice(0,5).map(t=>'<p>'+t+'</p>').join('')}</div>
+ <div class="start">${letter[5]}${btn('Начать','go:1','primary')}</div>`
 }
 function toc(){
  const current=page().chapter
@@ -67,7 +66,7 @@ const downloads=()=>`<div class="downloads">
  <p class="note">Книга сохраняется в этом браузере. Перед очисткой данных или сменой устройства скачай резервную копию.</p>
  ${btn('Начать новую книгу','restart')}</details></div>`
 function finish(){
- return `<div class="final"><img class="nerо" src="${sticker(5)}" alt=""><h1>Моя книга года</h1><p>С Новым годом, Яна! Твоя Эля.</p>${downloads()}</div>`
+ return `<div class="final"><img class="nerо" src="${sticker(5)}" alt=""><h1>Моя книга года</h1><p>С Новым годом, Яна!</p>${downloads()}</div>`
 }
 function tools(key,index,count,kind){
  return `<div class="tools">${btn('Выше','move:'+kind+':'+key+':'+index+':-1','',index?'':'disabled')}${btn('Ниже','move:'+kind+':'+key+':'+index+':1','',index<count-1?'':'disabled')}${btn('Удалить','remove:'+kind+':'+key+':'+index)}</div>`
@@ -458,3 +457,4 @@ document.addEventListener('paste',e=>{
 })
 try{await open()}catch(err){console.error(err);$('#status').textContent='Хранилище недоступно. Скачай резервную копию перед закрытием.'}
 render()
+

@@ -1,0 +1,28 @@
+@font-face{font-family:Hand;src:url(./Caveat.ttf);font-display:swap}
+:root{--ink:#383532;--soft:#67594c;--card:#fffbf5;--accent:#894b39;--gold:#9c7250;--sand:#ede3d5;--line:#d5c0ad}
+body{background-color:#f4ecde;background-image:linear-gradient(#ae91721a 1px,transparent 1px),linear-gradient(90deg,#ae91721a 1px,transparent 1px);background-size:24px 24px}
+header{background:#faf6eff2;border-bottom:1px dashed #c5a582}
+main.cover{background:#fffaf1;position:relative;overflow:visible;border-radius:4px;box-shadow:0 6px 16px #65433122,5px 5px #e1cbb7,9px 9px #fff9ed}
+h1,.letter h1,.letter h2,.signed,.folio,.deck strong,.portrait h1,.memory h2,.goalCard h2{font-family:Hand,Book,serif;font-weight:650;line-height:1.06}
+.letter h1{font-size:clamp(40px,5vw,66px);margin:0}
+.letter h2{font-size:34px;display:inline-block;background:linear-gradient(176deg,transparent 22%,#f3c4aa 22% 88%,transparent 88%);padding:1px 13px;margin:10px 0 12px}
+.letter p{line-height:1.55;margin-bottom:12px}
+.letter .signed{font-size:29px;transform:rotate(-3deg);text-align:right;padding-right:10%}
+.letter{background:repeating-linear-gradient(#fffaf1 0 30px,#e4d9ca77 30px 31px)}
+.letter .primary{width:100%;justify-content:center}
+.illustration{align-self:center;height:auto;aspect-ratio:900/980;transform:rotate(-2deg);border:9px solid white;box-shadow:0 3px 14px #64442128}
+.illustration:after,.sheet:before,.memory:before,.goalCard:before,.deck button:after{content:"";display:block;position:absolute;z-index:1;left:34%;width:30%;height:23px;top:-10px;transform:rotate(-6deg);background:repeating-linear-gradient(90deg,#fff4 0 2px,transparent 2px 12px),repeating-linear-gradient(0deg,#fff4 0 2px,transparent 2px 12px),#97a689d9;pointer-events:none}
+.deck button,.sheet,.memory,.goalCard{position:relative;border:6px solid #fffdf9;border-radius:2px;overflow:visible;box-shadow:0 3px 7px #4133231f}
+.deck{gap:21px 12px;margin:20px auto}
+.deck button:nth-child(even):after,.memory:before{background-color:#eab49ad9;transform:rotate(5deg)}
+.deck button img{mask:none;height:auto}
+.deck strong{font-size:clamp(22px,3vw,28px);color:var(--t)}
+.sheet{margin-top:24px;background:#fffcf4}
+.portrait img{min-height:0;object-fit:contain;mask:none;transform:rotate(-5deg);border:4px solid white;box-shadow:0 2px 7px #4933212b;align-self:center;margin:0 8px}
+.portrait h1{font-size:clamp(26px,4vw,38px)}
+.sheet .question,.thought summary,.question{font:550 19px/1.4 Text,sans-serif}
+.sheet .question textarea,.memory textarea{background:repeating-linear-gradient(#fffdf9 0 27px,#e2d3c2 27px 28px);line-height:28px;padding:4px 10px}
+.memory,.goalCard{margin:22px auto}
+.nerо{width:93px;float:right;transform:rotate(7deg)}
+.primary{background:#7a4838;border-radius:13px}
+@media(max-width:780px){main.cover{margin-top:19px}.illustration{width:95%;margin:auto;height:clamp(186px,59vw,320px);aspect-ratio:auto;background:#fae0cb;transform:rotate(-1.5deg)}.art{object-fit:contain}.letter{padding:20px}.letter h1{max-width:none}.sheet .question{font-size:18px}.portrait{margin-bottom:12px}.deck button{padding:0 0 8px}.deck button:after{height:16px;top:-8px}.deck span{top:1px;right:1px}}

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Целый мир внутри меня</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="./jspdf.umd.min.js"></script>
+<script type="module" src="./app.js"></script>
+<link rel="stylesheet" href="./edition.css"><link rel="stylesheet" href="./scrap.css"></head>
+<body>
+<header>
+<button id="contents"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg>Оглавление</button>
+<div class="state"><span id="progress"></span><footer id="status" role="status">Открываем книгу…</footer></div>
+<button id="exports"><svg viewBox="0 0 24 24"><path d="M12 3V16M6 10L12 16 18 10M3 16V21H21V16"/></svg>Скачать</button>
+</header>
+<main></main>
+<dialog id="panel"></dialog>
+<dialog id="viewer"></dialog>
+<input type="file" id="upload" accept="image/jpeg,image/png,image/webp" hidden multiple>
+<input type="file" id="restore" accept=".json" hidden>
+</body></html>
+
